@@ -6,6 +6,7 @@ import { businessLabel, pkr, prettyDate } from '../lib/format';
 import { Banner, Factors, Pill, ScoreNote, ScoreRing } from '../components/Visuals';
 import PathToApproval from '../components/PathToApproval';
 import { AffordabilityCard, EvidencePanel, ExpansionCard } from '../components/BankFigures';
+import DocumentsPanel from '../components/DocumentsPanel';
 
 export default function ApplicationDetail() {
   const { id } = useParams();
@@ -234,6 +235,8 @@ export default function ApplicationDetail() {
           </div>
         </section>
       )}
+
+      <DocumentsPanel applicationId={app._id} staff={staff} />
 
       <section className="card p-5">
         <h2 className="font-display text-2xl">Anchors</h2>

@@ -9,7 +9,7 @@ import {
   sendAndConfirmTransaction,
 } from '@solana/web3.js';
 import bs58 from 'bs58';
-import { Approval, AuditEvent, Application, Loan } from './models.js';
+import { Approval, AuditEvent, Application, DocumentFile, Loan } from './models.js';
 import { asInt, idOf, round2 } from './money.js';
 import { httpError } from './http.js';
 
@@ -215,6 +215,18 @@ export async function recordAudit({ eventType, entityType, entityId, application
 }
 
 async function rebuildPayload(event) {
+  if (event.eventType === 'document_uploaded') {
+    const doc = await DocumentFile.findById(event.entityId);
+    if (!doc) return null;
+    return {
+      event: 'document_uploaded',
+      documentId: String(doc.id),
+      applicationId: doc.applicationId,
+      type: doc.type,
+      fileHash: doc.fileHash,
+      riskLevel: doc.riskLevel,
+    };
+  }
   if (String(event.eventType || '').startsWith('approval_')) {
     const approval = await Approval.findById(event.entityId);
     if (!approval) return null;

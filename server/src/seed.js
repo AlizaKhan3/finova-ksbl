@@ -1,7 +1,8 @@
 import './env.js';
 import bcrypt from 'bcryptjs';
 import { pathToFileURL } from 'url';
-import { Application, AuditEvent, Loan, User } from './models.js';
+import { Application, Approval, AuditEvent, Blocklist, DocumentFile, Loan, RegistryCompany, SecurityEvent, User } from './models.js';
+import { hmacId } from './documents.js';
 import { connectDb, disconnectDb } from './db.js';
 import { waitForAi } from './scoring.js';
 import { decideApplication, recordPayment, submitApplication } from './workflow.js';
@@ -30,6 +31,11 @@ export async function seed({ force = false } = {}) {
       Application.deleteMany({}),
       Loan.deleteMany({}),
       AuditEvent.deleteMany({}),
+      Approval.deleteMany({}),
+      SecurityEvent.deleteMany({}),
+      DocumentFile.deleteMany({}),
+      RegistryCompany.deleteMany({}),
+      Blocklist.deleteMany({}),
     ]);
   }
   const ready = await waitForAi(15000);
@@ -66,6 +72,7 @@ export async function seed({ force = false } = {}) {
   const file = (user, fields, submittedAt) => submitApplication(user, {
     ...fields,
     consentAt: submittedAt.toISOString(),
+    docStatus: 'verified',
     evidence: fields.evidence || allVerified,
     applicantName: user.name,
     phone: user.phone,
@@ -279,6 +286,26 @@ export async function seed({ force = false } = {}) {
     auditGender: 'man',
   }, at(2026, 12, 3));
 
+  await RegistryCompany.create([
+    { companyNumber: '1000001', legalName: 'Mehmood Foods', companyType: 'smc', status: 'active', incorporationDate: '2019-04-02', directors: ['Tariq Mehmood'] },
+    { companyNumber: '1000002', legalName: 'Struck Goods', companyType: 'private', status: 'struck_off', incorporationDate: '2014-01-11', directors: ['Nadeem Riaz'] },
+    { companyNumber: '1000003', legalName: 'Near Miss Traders', companyType: 'private', status: 'active', incorporationDate: '2018-08-19', directors: ['Hina Shah'] },
+    { companyNumber: '1000004', legalName: 'Canal Tailors', companyType: 'smc', status: 'active', incorporationDate: '2020-02-02', directors: ['Ayesha Khan'] },
+    { companyNumber: '1000005', legalName: 'Dormant Orchard', companyType: 'private', status: 'dormant', incorporationDate: '2012-06-06', directors: ['Zainab Gul'] },
+    { companyNumber: '1000006', legalName: 'Rickshaw Works', companyType: 'smc', status: 'active', incorporationDate: '2017-11-03', directors: ['Imran Ali'] },
+    { companyNumber: '1000007', legalName: 'Multan Livestock', companyType: 'private', status: 'active', incorporationDate: '2016-03-14', directors: ['Hina Shah'] },
+    { companyNumber: '1000008', legalName: 'Faisal Retail', companyType: 'smc', status: 'active', incorporationDate: '2015-09-09', directors: ['Usman Raza'] },
+    { companyNumber: '1000009', legalName: 'Quetta Harvest', companyType: 'private', status: 'active', incorporationDate: '2013-12-12', directors: ['Zainab Gul'] },
+    { companyNumber: '1000010', legalName: 'Peshawar Kitchen', companyType: 'smc', status: 'active', incorporationDate: '2021-01-20', directors: ['Fatima Bibi'] },
+  ]);
+  await Blocklist.create({
+    type: 'cnic',
+    hmac: hmacId('99999-0000000-0'),
+    reason: 'DEMO_HOLD',
+    addedBy: 'seed',
+    addedAt: new Date(),
+    status: 'active',
+  });
   console.log('Demo users');
   console.log('  borrower@finova.pk  Borrower@123   Ayesha Khan');
   console.log('  tariq@finova.pk     Borrower@123   Tariq Mehmood, chips shop');

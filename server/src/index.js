@@ -16,6 +16,7 @@ import fairnessRoutes from './routes/fairness.js';
 import publicRoutes from './routes/public.js';
 import warningRoutes from './routes/warnings.js';
 import approvalRoutes, { securityRouter } from './routes/approvals.js';
+import documentRoutes from './routes/documents.js';
 import { flags } from './approvals.js';
 
 const app = express();
@@ -58,6 +59,7 @@ app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/warnings', warningRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/approvals', approvalRoutes);
+app.use('/api', documentRoutes);
 app.use('/api/security-events', securityRouter);
 
 app.use('/api', (_req, res) => {
@@ -65,6 +67,10 @@ app.use('/api', (_req, res) => {
 });
 
 app.use((error, _req, res, _next) => {
+  if (error.code === 'LIMIT_FILE_SIZE') {
+    res.status(413).json({ error: 'file is larger than the 5 MB limit.' });
+    return;
+  }
   if (error.code === 11000) {
     res.status(409).json({ error: 'That record already exists.' });
     return;

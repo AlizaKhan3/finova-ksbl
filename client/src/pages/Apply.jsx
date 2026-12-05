@@ -89,6 +89,14 @@ export default function Apply() {
             <input className="field" value={form.city} onChange={(event) => set('city', event.target.value)} required />
           </label>
           <label>
+            <span className="label">Applicant type</span>
+            <select className="field" value={form.applicantType || 'individual'} onChange={(event) => set('applicantType', event.target.value)}>
+              <option value="individual">Individual</option>
+              <option value="sole_proprietor">Sole proprietor</option>
+              <option value="registered_company">Registered company</option>
+            </select>
+          </label>
+          <label>
             <span className="label">Business</span>
             <select className="field" value={form.businessType} onChange={(event) => set('businessType', event.target.value)}>
               {BUSINESS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}

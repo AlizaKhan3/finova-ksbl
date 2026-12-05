@@ -11,6 +11,7 @@ __pycache__/
 venv/
 ai-service/model/*.joblib
 server/secrets/
+server/uploads/
 .DS_Store
 npm-debug.log*
 *.log

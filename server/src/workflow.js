@@ -195,11 +195,14 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
   const app = await Application.create({
     reference: reference || `FIN-${1001 + count}`,
     consentAt,
+    applicantType: ['individual', 'sole_proprietor', 'registered_company'].includes(body.applicantType) ? body.applicantType : 'individual',
+    company: body.company || null,
     borrower: actorId(user),
     applicantName: name,
     auditGender,
     status: 'submitted',
     ...input,
+    docStatus: body.docStatus || (['1', 'true', 'yes'].includes(String(process.env.DOC_VERIFICATION_ENABLED || '').toLowerCase()) ? 'incomplete' : 'none'),
   });
   await Application.collection.updateOne(
     { _id: app._id },

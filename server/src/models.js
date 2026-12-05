@@ -176,7 +176,59 @@ const securityEventSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+const documentSchema = new mongoose.Schema(
+  {
+    applicationId: { type: String, required: true, index: true },
+    borrowerId: String,
+    type: { type: String, required: true },
+    storageKey: String,
+    mime: String,
+    sizeBytes: Number,
+    originalName: { type: String, default: '' },
+    fileHash: { type: String, index: true },
+    uploadedBy: String,
+    uploadedAt: Date,
+    extracted: { type: mongoose.Schema.Types.Mixed, default: () => ({ source: 'none', confidence: 0, fields: {} }) },
+    registry: { type: mongoose.Schema.Types.Mixed, default: null },
+    flags: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    riskScore: { type: Number, default: 0 },
+    riskLevel: { type: String, default: 'low' },
+    status: { type: String, default: 'checked' },
+    borrowerMessage: { type: String, default: '' },
+    review: { type: mongoose.Schema.Types.Mixed, default: null },
+    accessLog: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  },
+  { timestamps: true },
+);
+
+const registryCompanySchema = new mongoose.Schema(
+  {
+    companyNumber: { type: String, index: true },
+    legalName: String,
+    companyType: String,
+    status: String,
+    incorporationDate: String,
+    directors: { type: [String], default: [] },
+  },
+  { timestamps: true },
+);
+
+const blocklistSchema = new mongoose.Schema(
+  {
+    type: String,
+    hmac: { type: String, index: true },
+    reason: String,
+    addedBy: String,
+    addedAt: Date,
+    status: { type: String, default: 'active' },
+  },
+  { timestamps: true },
+);
+
 export const User = mongoose.model('User', userSchema);
+export const DocumentFile = mongoose.model('DocumentFile', documentSchema);
+export const RegistryCompany = mongoose.model('RegistryCompany', registryCompanySchema);
+export const Blocklist = mongoose.model('Blocklist', blocklistSchema);
 export const Approval = mongoose.model('Approval', approvalSchema);
 export const SecurityEvent = mongoose.model('SecurityEvent', securityEventSchema);
 export const Application = mongoose.model('Application', applicationSchema);
