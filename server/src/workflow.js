@@ -211,7 +211,12 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
     { $set: { createdAt: submittedAt, updatedAt: submittedAt } },
   );
   const assessment = await assess(aiPayload(app));
-  app.ai = { ...assessment, ...creditView(app, assessment.affordability), assessedAt: submittedAt };
+  app.ai = {
+    ...assessment,
+    ...creditView(app, assessment.affordability),
+    applicationScore: assessment.score,
+    assessedAt: submittedAt,
+  };
   app.createdAt = submittedAt;
   await app.save();
   await recordAudit({
@@ -321,7 +326,11 @@ export async function verifyEvidence(app, officer, { field, source, note }) {
     createdAt: verifiedAt,
   });
   const assessment = await assess(aiPayload(app));
-  app.ai = { ...assessment, assessedAt: new Date() };
+  app.ai = {
+    ...assessment,
+    applicationScore: app.ai?.applicationScore ?? app.ai?.score ?? assessment.score,
+    assessedAt: new Date(),
+  };
   await app.save();
   return app;
 }

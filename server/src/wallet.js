@@ -114,7 +114,12 @@ export async function linkWallet(app, user, body) {
     createdAt: linkedAt,
   });
   const assessment = await assess(aiPayload(app));
-  app.ai = { ...assessment, ...creditView(app, assessment.affordability), assessedAt: new Date() };
+  app.ai = {
+    ...assessment,
+    ...creditView(app, assessment.affordability),
+    applicationScore: app.ai?.applicationScore ?? app.ai?.score ?? assessment.score,
+    assessedAt: new Date(),
+  };
   app.markModified('ai');
   await app.save();
   return app;

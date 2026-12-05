@@ -21,7 +21,7 @@ router.get('/', wrap(async (_req, res) => {
       return warningFor(loan, {
         revenue: app?.monthlyRevenue || app?.monthlyIncome,
         dscr: app?.ai?.affordability?.dscr,
-        applicationScore: app?.ai?.score,
+        applicationScore: app?.ai?.applicationScore ?? app?.ai?.score,
         latestScore: app?.ai?.score,
       });
     })

@@ -80,7 +80,12 @@ router.post('/:id/rescore', requireRole('loan_officer', 'manager', 'admin'), wra
   if (!app) throw httpError(404, 'Application not found.');
   if (app.status !== 'submitted') throw httpError(400, 'Only a waiting application can be rescored.');
   const assessment = await assess(app.toObject());
-  app.ai = { ...assessment, ...creditView(app, assessment.affordability), assessedAt: new Date() };
+  app.ai = {
+    ...assessment,
+    ...creditView(app, assessment.affordability),
+    applicationScore: app.ai?.applicationScore ?? app.ai?.score ?? assessment.score,
+    assessedAt: new Date(),
+  };
   await app.save();
   const application = await populate(Application.findById(app.id));
   res.json({ application });
