@@ -32,7 +32,7 @@ export default function LoanDetail() {
   }, [id]);
 
   if (error && !bundle) return <Banner tone="error">{error}</Banner>;
-  if (!bundle) return <p className="text-sm text-stone-500">Loading the loan…</p>;
+  if (!bundle) return <p className="text-sm text-ink-muted">Loading the loan…</p>;
   const { loan, application } = bundle;
 
   async function disburse() {
@@ -69,9 +69,9 @@ export default function LoanDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-xs uppercase tracking-wider text-stone-500">{loan.reference}</div>
-          <h1 className="font-display text-3xl md:text-4xl">{loan.borrower?.name || 'Loan'}</h1>
-          <p className="mt-1 text-sm text-stone-600">
+          <div className="text-xs uppercase tracking-wider text-ink-muted">{loan.reference}</div>
+          <h1 className="page-title">{loan.borrower?.name || 'Loan'}</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {pkr(loan.principal)} at {loan.annualInterestRate}% APR · {loan.tenureMonths} months · EMI {pkr(loan.emi)}
           </p>
         </div>
@@ -80,14 +80,14 @@ export default function LoanDetail() {
       {error && <Banner tone="error">{error}</Banner>}
       {application && (
         <p className="text-sm">
-          From <Link className="text-forest underline" to={`/applications/${application._id}`}>{application.reference}</Link>
+          From <Link className="link" to={`/applications/${application._id}`}>{application.reference}</Link>
           {application.purpose ? ` · ${application.purpose}` : ''}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="card px-4 py-4"><div className="text-xs uppercase tracking-wider text-stone-500">Outstanding principal</div><div className="font-display text-2xl">{pkr(loan.outstanding)}</div></div>
-        <div className="card px-4 py-4"><div className="text-xs uppercase tracking-wider text-stone-500">Paid so far</div><div className="font-display text-2xl">{pkr(loan.totalPaid)}</div></div>
-        <div className="card px-4 py-4"><div className="text-xs uppercase tracking-wider text-stone-500">{loan.disbursedAt ? 'Disbursed' : 'Approved'}</div><div className="font-display text-2xl">{prettyDate(loan.disbursedAt || loan.approvedAt)}</div></div>
+        <div className="card px-4 py-4"><div className="text-xs uppercase tracking-wider text-ink-muted">Outstanding principal</div><div className="section-title">{pkr(loan.outstanding)}</div></div>
+        <div className="card px-4 py-4"><div className="text-xs uppercase tracking-wider text-ink-muted">Paid so far</div><div className="section-title">{pkr(loan.totalPaid)}</div></div>
+        <div className="card px-4 py-4"><div className="text-xs uppercase tracking-wider text-ink-muted">{loan.disbursedAt ? 'Disbursed' : 'Approved'}</div><div className="section-title">{prettyDate(loan.disbursedAt || loan.approvedAt)}</div></div>
       </div>
 
       {staff && loan.status === 'approved' && (
@@ -105,14 +105,14 @@ export default function LoanDetail() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="text-sm font-semibold">Installment {row.number}</div>
-                  <div className="text-sm text-stone-500">Due {prettyDate(row.dueDate)}</div>
+                  <div className="text-sm text-ink-muted">Due {prettyDate(row.dueDate)}</div>
                   {row.status === 'overdue' && <div className="text-xs text-clay">{Math.abs(days)} days overdue</div>}
                 </div>
                 <Pill value={row.status} />
               </div>
               <div className="mt-3 flex items-baseline justify-between text-sm">
                 <span className="tabular-nums font-semibold">{pkr(row.amountDue)}</span>
-                <span className="text-stone-500">{row.amountPaid ? `Paid ${pkr(row.amountPaid)}` : 'Not paid yet'}</span>
+                <span className="text-ink-muted">{row.amountPaid ? `Paid ${pkr(row.amountPaid)}` : 'Not paid yet'}</span>
               </div>
             </article>
           );
@@ -120,7 +120,7 @@ export default function LoanDetail() {
       </div>
       <section className="card hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-sand text-xs uppercase tracking-wider text-stone-500">
+          <thead className="border-b border-line text-xs uppercase tracking-wider text-ink-muted">
             <tr>
               <th className="px-4 py-3 font-medium">#</th>
               <th className="px-4 py-3 font-medium">Due</th>
@@ -133,7 +133,7 @@ export default function LoanDetail() {
             {loan.installments.map((row) => {
               const days = daysFromToday(row.dueDate);
               return (
-                <tr key={row._id} className="border-b border-sand/70 last:border-0">
+                <tr key={row._id} className="border-b border-line/70 last:border-0">
                   <td className="px-4 py-3">{row.number}</td>
                   <td className="px-4 py-3">
                     {prettyDate(row.dueDate)}
@@ -151,7 +151,7 @@ export default function LoanDetail() {
 
       {staff && loan.status === 'active' && (
         <form className="card space-y-4 p-5" onSubmit={pay}>
-          <h2 className="font-display text-2xl">Record a payment</h2>
+          <h2 className="section-title">Record a payment</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             <label>
               <span className="label">Installment</span>
@@ -174,11 +174,11 @@ export default function LoanDetail() {
               <input className="field" type="date" value={paidAt} onChange={(event) => setPaidAt(event.target.value)} required />
             </label>
           </div>
-          <p className="text-xs text-stone-500">Paid within 3 days of the due date counts as on time. Later payments are marked late.</p>
+          <p className="text-xs text-ink-muted">Paid within 3 days of the due date counts as on time. Later payments are marked late.</p>
           <button className="btn-primary" disabled={busy} type="submit">{busy ? 'Saving…' : 'Record payment'}</button>
         </form>
       )}
-      {!staff && <p className="text-sm text-stone-600">Payments are recorded by your loan officer when you pay at the branch.</p>}
+      {!staff && <p className="text-sm text-ink-muted">Payments are recorded by your loan officer when you pay at the branch.</p>}
     </div>
   );
 }

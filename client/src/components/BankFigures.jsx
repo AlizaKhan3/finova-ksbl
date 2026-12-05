@@ -30,8 +30,8 @@ export function AffordabilityCard({ affordability }) {
   return (
     <section className={`rounded-3xl border p-5 ${tone}`}>
       <p className="eyebrow">Affordability</p>
-      <h2 className="mt-1 font-display text-2xl font-extrabold">{affordability.headline}</h2>
-      <p className="mt-2 text-sm text-stone-700">
+      <h2 className="mt-1 section-title font-extrabold">{affordability.headline}</h2>
+      <p className="mt-2 text-sm text-ink-muted">
         Policy: under {affordability.highRiskBelow} is high risk, {affordability.highRiskBelow}–{affordability.comfortableAbove} is review, above {affordability.comfortableAbove} is comfortable.
         This file is <span className="font-semibold">{affordability.recommendation}</span> on affordability.
       </p>
@@ -52,8 +52,8 @@ export function ExpansionCard({ expansion }) {
   return (
     <section className="card p-5">
       <p className="eyebrow">Expansion feasibility</p>
-      <h2 className="mt-1 font-display text-2xl font-extrabold">{expansion.headline}</h2>
-      <p className="mt-2 text-sm text-stone-600">
+      <h2 className="mt-1 section-title font-extrabold">{expansion.headline}</h2>
+      <p className="mt-2 text-sm text-ink-muted">
         Projected revenue is cut by {Math.round(expansion.haircut * 100)}%. Blended cash flow keeps {Math.round(expansion.provenWeight * 100)}% of the weight on proven takings.
       </p>
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
@@ -94,10 +94,10 @@ export function EvidencePanel({ application, staff, onUpdated }) {
   return (
     <section className="card p-5">
       <p className="eyebrow">Evidence</p>
-      <h2 className="mt-1 font-display text-2xl">Verified or self-declared</h2>
-      <p className="mt-2 text-sm text-stone-600">Marking a figure verified writes a hash of what was checked and when. Unverified figures lower the confidence next to the score.</p>
+      <h2 className="mt-1 section-title">Verified or self-declared</h2>
+      <p className="mt-2 text-sm text-ink-muted">Marking a figure verified writes a hash of what was checked and when. Unverified figures lower the confidence next to the score.</p>
       {error && <p className="mt-2 text-sm text-clay">{error}</p>}
-      <ul className="mt-4 divide-y divide-[#e6e2da]">
+      <ul className="mt-4 divide-y divide-[#ebebe8]">
         {rows.map((field) => {
           const row = evidence[field];
           const verified = row.status === 'verified';
@@ -105,7 +105,7 @@ export function EvidencePanel({ application, staff, onUpdated }) {
             <li key={field} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="text-sm font-semibold">{LABELS[field]}</div>
-                <div className="text-xs text-stone-500">{verified ? `Verified · ${row.source?.replaceAll('_', ' ')}` : 'Self-declared'}</div>
+                <div className="text-xs text-ink-muted">{verified ? `Verified · ${row.source?.replaceAll('_', ' ')}` : 'Self-declared'}</div>
               </div>
               {staff && !verified && (
                 <select
@@ -131,7 +131,7 @@ export function EvidencePanel({ application, staff, onUpdated }) {
 function Item({ label, value }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wider text-stone-500">{label}</dt>
+      <dt className="text-xs uppercase tracking-wider text-ink-muted">{label}</dt>
       <dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
     </div>
   );

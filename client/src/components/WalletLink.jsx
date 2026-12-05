@@ -16,8 +16,8 @@ export function WalletLinkFields({ provider, number, onProvider, onNumber }) {
   return (
     <section className="card space-y-4 p-5">
       <p className="eyebrow">Simulated wallet link (demo)</p>
-      <h2 className="font-display text-2xl">Link mobile wallet</h2>
-      <p className="text-sm leading-relaxed text-stone-600">
+      <h2 className="section-title">Link mobile wallet</h2>
+      <p className="text-sm leading-relaxed text-ink-muted">
         Simulated wallet link (demo). Choose a provider and a wallet number. FINOVA stores the provider, the last four digits, and a hash. The number itself is not saved, and no money moves.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -51,8 +51,8 @@ export function WalletSummaryCard({ link }) {
   return (
     <section className="card p-5">
       <p className="eyebrow">Simulated wallet link (demo)</p>
-      <h2 className="mt-1 font-display text-2xl">Wallet summary</h2>
-      <p className="mt-2 text-sm text-stone-600">
+      <h2 className="mt-1 section-title">Wallet summary</h2>
+      <p className="mt-2 text-sm text-ink-muted">
         {PROVIDER_LABEL[link.provider] || link.provider} · {link.masked}. Simulated wallet link (demo). The raw number is not stored.
         The 90-day summary filled wallet transfers and volume, marked those indicators verified, and is the wallet-implied income signal in triangulation (volume / 1.6, calibration to be validated). It does not approve the loan.
       </p>
@@ -66,7 +66,7 @@ export function WalletSummaryCard({ link }) {
           ['Window', summary.windowDays ? `${summary.windowDays} days` : '90 days'],
         ].map(([label, value]) => (
           <div key={label}>
-            <dt className="text-xs uppercase tracking-wider text-stone-500">{label}</dt>
+            <dt className="text-xs uppercase tracking-wider text-ink-muted">{label}</dt>
             <dd className="mt-0.5 font-medium">{value ?? '—'}</dd>
           </div>
         ))}
@@ -106,8 +106,8 @@ export function WalletLinkPanel({ applicationId, walletLink, onLinked }) {
   return (
     <form className="card space-y-4 p-5" onSubmit={submit}>
       <p className="eyebrow">Simulated wallet link (demo)</p>
-      <h2 className="font-display text-2xl">Link mobile wallet</h2>
-      <p className="text-sm leading-relaxed text-stone-600">
+      <h2 className="section-title">Link mobile wallet</h2>
+      <p className="text-sm leading-relaxed text-ink-muted">
         Simulated wallet link (demo). A mock provider returns a synthetic 90-day summary from a hash of the number. Nothing touches JazzCash, Easypaisa, SadaPay, or NayaPay, and no money moves.
       </p>
       {error && <Banner tone="error">{error}</Banner>}

@@ -26,8 +26,8 @@ export default function Applications() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl">{user.role === 'borrower' ? 'Your applications' : 'Application queue'}</h1>
-          <p className="mt-1 text-sm text-stone-600">Higher scores are safer. The officer still decides.</p>
+          <h1 className="page-title">{user.role === 'borrower' ? 'Your applications' : 'Application queue'}</h1>
+          <p className="mt-1 text-sm text-ink-muted">Higher scores are safer. The officer still decides.</p>
         </div>
         {user.role === 'borrower' && <Link className="btn-primary" to="/apply">New application</Link>}
       </div>
@@ -42,7 +42,7 @@ export default function Applications() {
         </select>
       </div>
       {error && <Banner tone="error">{error}</Banner>}
-      {!rows && !error && <p className="text-sm text-stone-500">Loading applications…</p>}
+      {!rows && !error && <p className="text-sm text-ink-muted">Loading applications…</p>}
       {rows && (
         <div className="space-y-3 md:hidden">
           {rows.map((app) => (
@@ -50,12 +50,12 @@ export default function Applications() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="font-medium">{app.reference}</div>
-                  <div className="text-xs text-stone-500">{prettyDate(app.createdAt)}</div>
+                  <div className="text-xs text-ink-muted">{prettyDate(app.createdAt)}</div>
                 </div>
                 <Pill value={app.status} />
               </div>
               <div className="mt-2 text-sm">{app.applicantName}</div>
-              <div className="text-xs text-stone-500">{businessLabel(app.businessType)} · {app.city}</div>
+              <div className="text-xs text-ink-muted">{businessLabel(app.businessType)} · {app.city}</div>
               <div className="mt-2 flex items-center justify-between text-sm">
                 <span className="tabular-nums">{pkr(app.loanAmount)} · {app.tenureMonths} mo</span>
                 <span className="flex items-center gap-2">
@@ -65,13 +65,13 @@ export default function Applications() {
               </div>
             </Link>
           ))}
-          {rows.length === 0 && <p className="text-sm text-stone-500">Nothing in this view.</p>}
+          {rows.length === 0 && <p className="text-sm text-ink-muted">Nothing in this view.</p>}
         </div>
       )}
       {rows && (
         <div className="card hidden overflow-x-auto md:block">
           <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-sand text-xs uppercase tracking-wider text-stone-500">
+            <thead className="border-b border-line text-xs uppercase tracking-wider text-ink-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Reference</th>
                 <th className="px-4 py-3 font-medium">Borrower</th>
@@ -82,14 +82,14 @@ export default function Applications() {
             </thead>
             <tbody>
               {rows.map((app) => (
-                <tr key={app._id} className="border-b border-sand/70 last:border-0">
+                <tr key={app._id} className="border-b border-line/70 last:border-0">
                   <td className="px-4 py-3">
-                    <Link className="font-medium text-forest underline" to={`/applications/${app._id}`}>{app.reference}</Link>
-                    <div className="text-xs text-stone-500">{prettyDate(app.createdAt)}</div>
+                    <Link className="link" to={`/applications/${app._id}`}>{app.reference}</Link>
+                    <div className="text-xs text-ink-muted">{prettyDate(app.createdAt)}</div>
                   </td>
                   <td className="px-4 py-3">
                     <div>{app.applicantName}</div>
-                    <div className="text-xs text-stone-500">{businessLabel(app.businessType)} · {app.city}</div>
+                    <div className="text-xs text-ink-muted">{businessLabel(app.businessType)} · {app.city}</div>
                   </td>
                   <td className="px-4 py-3 tabular-nums">{pkr(app.loanAmount)} · {app.tenureMonths} mo</td>
                   <td className="px-4 py-3">
@@ -100,7 +100,7 @@ export default function Applications() {
                 </tr>
               ))}
               {rows.length === 0 && (
-                <tr><td className="px-4 py-8 text-stone-500" colSpan={5}>Nothing in this view.</td></tr>
+                <tr><td className="px-4 py-8 text-ink-muted" colSpan={5}>Nothing in this view.</td></tr>
               )}
             </tbody>
           </table>

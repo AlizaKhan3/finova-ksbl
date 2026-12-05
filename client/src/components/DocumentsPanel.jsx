@@ -54,21 +54,21 @@ export default function DocumentsPanel({ applicationId, staff }) {
   return (
     <section className="card p-5">
       <p className="eyebrow">Documents</p>
-      <h2 className="mt-1 font-display text-2xl">Evidence on the file</h2>
-      <p className="mt-2 text-sm text-stone-600">PDF, JPG, or PNG, up to 5 MB. Registry matches are labelled Simulated registry (demo). The model does not read these files.</p>
+      <h2 className="mt-1 section-title">Evidence on the file</h2>
+      <p className="mt-2 text-sm text-ink-muted">PDF, JPG, or PNG, up to 5 MB. Registry matches are labelled Simulated registry (demo). The model does not read these files.</p>
       {error && <div className="mt-3"><Banner tone="error">{error}</Banner></div>}
-      {!docs && <p className="mt-3 text-sm text-stone-500">Loading documents…</p>}
+      {!docs && <p className="mt-3 text-sm text-ink-muted">Loading documents…</p>}
       <ul className="mt-3 space-y-2">
         {(docs?.documents || []).map((doc) => (
-          <li key={doc.id || doc._id} className="rounded-xl border border-sand px-3 py-2 text-sm">
+          <li key={doc.id || doc._id} className="rounded-xl border border-line px-3 py-2 text-sm">
             <div className="font-medium">{doc.type} · {doc.status}</div>
             {doc.message && <p>{doc.message}</p>}
-            {staff && doc.registryLabel && <p className="text-xs text-stone-500">{doc.registryLabel}: {doc.registry?.status}</p>}
-            {staff && <p className="text-xs text-stone-500">Risk {doc.riskScore} ({doc.riskLevel}). {(doc.flags || []).map((flag) => flag.code).join(', ')}</p>}
-            {staff && (doc.id || doc._id) && <Link className="mt-1 inline-block text-sm text-forest underline" to={`/documents/${doc.id || doc._id}`}>Review</Link>}
+            {staff && doc.registryLabel && <p className="text-xs text-ink-muted">{doc.registryLabel}: {doc.registry?.status}</p>}
+            {staff && <p className="text-xs text-ink-muted">Risk {doc.riskScore} ({doc.riskLevel}). {(doc.flags || []).map((flag) => flag.code).join(', ')}</p>}
+            {staff && (doc.id || doc._id) && <Link className="mt-1 inline-block text-sm link" to={`/documents/${doc.id || doc._id}`}>Review</Link>}
           </li>
         ))}
-        {docs && docs.documents.length === 0 && <li className="text-sm text-stone-500">No documents uploaded.</li>}
+        {docs && docs.documents.length === 0 && <li className="text-sm text-ink-muted">No documents uploaded.</li>}
       </ul>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
         <select className="field sm:max-w-xs" value={type} onChange={(event) => setType(event.target.value)}>
