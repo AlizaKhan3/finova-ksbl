@@ -12,12 +12,21 @@ router.get('/', wrap(async (_req, res) => {
   await refreshActiveLoans();
   const loans = await Loan.find({ status: 'active' }).populate('borrower', 'name');
   const apps = await Application.find({ _id: { $in: loans.map((loan) => loan.application) } })
-    .select('monthlyRevenue monthlyIncome');
-  const revenue = new Map(apps.map((app) => [String(app._id), app.monthlyRevenue || app.monthlyIncome]));
+    .select('monthlyRevenue monthlyIncome ai');
+  const byApp = new Map(apps.map((app) => [String(app._id), app]));
+  const rank = { critical: 0, warning: 1, info: 2 };
   const warnings = loans
-    .map((loan) => warningFor(loan, revenue.get(String(loan.application))))
+    .map((loan) => {
+      const app = byApp.get(String(loan.application));
+      return warningFor(loan, {
+        revenue: app?.monthlyRevenue || app?.monthlyIncome,
+        dscr: app?.ai?.affordability?.dscr,
+        applicationScore: app?.ai?.score,
+        latestScore: app?.ai?.score,
+      });
+    })
     .filter(Boolean)
-    .sort((a, b) => (a.level === b.level ? b.maxDaysPastDue - a.maxDaysPastDue : a.level === 'high' ? -1 : 1));
+    .sort((a, b) => (rank[a.level] ?? 9) - (rank[b.level] ?? 9) || b.maxDaysPastDue - a.maxDaysPastDue);
   res.json({ warnings });
 }));
 

@@ -65,7 +65,7 @@ export default function Dashboard() {
           <h2 className="mt-1 font-display text-2xl">Loans that need a call</h2>
           <ul className="mt-4 space-y-3">
             {data.warnings.map((item) => (
-              <li key={item.loanId} className={`rounded-2xl border p-4 ${item.level === 'high' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}>
+              <li key={item.loanId} className={`rounded-2xl border p-4 ${item.level === 'critical' ? 'border-rose-200 bg-rose-50' : item.level === 'info' ? 'border-sky-200 bg-sky-50' : 'border-amber-200 bg-amber-50'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link className="font-semibold" to={`/loans/${item.loanId}`}>{item.reference} · {item.borrowerName}</Link>
                   <span className="text-xs font-semibold uppercase tracking-wider">{item.level}</span>
