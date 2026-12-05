@@ -1,4 +1,5 @@
 import './env.js';
+import { affordabilityFromInput } from './dscr.js';
 
 const AI_URL = () => process.env.AI_SERVICE_URL || 'http://127.0.0.1:4319';
 
@@ -123,6 +124,7 @@ function localFallback(input, reason) {
     modelVersion: 'finova-points-fallback-1',
     scorer: 'fallback',
     pathToApproval: null,
+    affordability: affordabilityFromInput(input),
     explanation: {
       lender: `The scoring service was offline, so this ${score} (${riskBand} risk) score is a transparent points fallback, not the trained model. Recommendation: ${recommendation}. The largest factor is ${top?.label || 'income'}. Start the FastAPI service to use the logistic regression.`,
       borrower: `Your provisional score is ${score} out of 900. A loan officer will review the application. This number used a backup formula because the scoring service was not reachable.`,

@@ -28,7 +28,7 @@ Mapped from Aliza’s master technical specification onto `main` after `fdfd333`
 
 Logged here instead of stopping.
 
-1. Keep the stronger DSCR: cash flow is revenue minus business and household costs, and debt service is existing installments plus the new EMI. The spec’s `existingDebt / 12` is not used. `DSCR_HIGH_RISK_BELOW` and `DSCR_COMFORTABLE_ABOVE` are accepted as aliases of the thresholds already in the scoring service.
+1. Keep the stronger DSCR: cash flow is revenue minus business and household costs, and debt service is existing installments plus the new EMI. The spec’s `existingDebt / 12` is not used. The scoring service and the API both read `DSCR_HIGH_RISK_BELOW` / `DSCR_COMFORTABLE_ABOVE` first and `DSCR_HIGH_RISK` / `DSCR_COMFORTABLE` when the spec name is unset.
 2. Data confidence below 60% still forces “Further verification required”. The displayed breakdown uses the spec weights (25/15/15/15/10/10/10) and does not replace that gate.
 3. Seeded files FIN-1002 and FIN-1006 stay on their references. With document checks on, seeded files are marked verified so the demo can still propose them. A new application starts incomplete.
 4. Gemini document extraction is skipped. Uploads are flagged `LOW_OCR_CONFIDENCE` with source `none`.

@@ -5,9 +5,9 @@ Cash flow available for debt is business revenue minus business expenses minus
 household expenses, before debt service. Total loan payments are the existing
 monthly installments plus the proposed EMI.
 
-Thresholds (env):
-  DSCR_HIGH_RISK     below this is high risk (default 1.2)
-  DSCR_COMFORTABLE   above this is comfortable (default 1.5)
+Thresholds (env). Spec names win when both a spec name and its alias are set:
+  DSCR_HIGH_RISK_BELOW or DSCR_HIGH_RISK           below this is high risk (default 1.2)
+  DSCR_COMFORTABLE_ABOVE or DSCR_COMFORTABLE       above this is comfortable (default 1.5)
   EXPANSION_HAIRCUT  share shaved off projected revenue (default 0.4)
   EXPANSION_PROVEN_WEIGHT  share of blended cash flow that must be proven (default 0.75)
 """
@@ -34,9 +34,22 @@ def _env_float(name: str, default: float) -> float:
         return default
 
 
+def _env_float_first(names: tuple[str, ...], default: float) -> float:
+    """First set name wins. Callers pass spec names before older aliases."""
+    for name in names:
+        raw = os.getenv(name)
+        if raw is None or str(raw).strip() == "":
+            continue
+        try:
+            return float(raw)
+        except ValueError:
+            continue
+    return default
+
+
 def thresholds() -> tuple[float, float]:
-    high = _env_float("DSCR_HIGH_RISK", 1.2)
-    comfort = _env_float("DSCR_COMFORTABLE", 1.5)
+    high = _env_float_first(("DSCR_HIGH_RISK_BELOW", "DSCR_HIGH_RISK"), 1.2)
+    comfort = _env_float_first(("DSCR_COMFORTABLE_ABOVE", "DSCR_COMFORTABLE"), 1.5)
     if comfort < high:
         comfort = high
     return high, comfort
