@@ -58,7 +58,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="mt-auto hidden px-5 pb-6 text-xs leading-relaxed text-cream/60 md:block">
-          A loan officer makes the final decision. The chain stores a hash, not the person.
+          Scores support a decision, they do not make one. The chain stores a hash, not the person.
         </div>
       </aside>
       <div className="min-w-0">

@@ -74,6 +74,17 @@ export default function Dashboard() {
                   {item.reasons.map((reason) => <li key={reason}>{reason}</li>)}
                 </ul>
                 <p className="mt-2 text-sm font-medium">{item.action}</p>
+                <button
+                  type="button"
+                  className="btn-ghost mt-3"
+                  onClick={() => {
+                    const note = window.prompt('Note for acknowledging this alert');
+                    if (!note) return;
+                    api(`/api/warnings/${item.loanId}/ack`, { method: 'POST', body: { note } })
+                      .then(() => setData((current) => ({ ...current, warnings: current.warnings.filter((row) => row.loanId !== item.loanId) })))
+                      .catch((err) => setError(err.message));
+                  }}
+                >Acknowledge</button>
               </li>
             ))}
           </ul>

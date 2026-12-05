@@ -16,6 +16,10 @@
     font-family: Fraunces, Georgia, serif;
     letter-spacing: -0.02em;
   }
+  [dir="rtl"] {
+    font-family: "Noto Naskh Arabic", Outfit, sans-serif;
+    letter-spacing: 0;
+  }
 }
 
 @layer components {

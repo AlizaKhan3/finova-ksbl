@@ -178,7 +178,7 @@ export function aiPayload(record) {
   };
 }
 
-export async function submitApplication(user, body, { submittedAt = new Date() } = {}) {
+export async function submitApplication(user, body, { submittedAt = new Date(), reference } = {}) {
   const input = cleanApplicationInput({
     ...body,
     phone: body.phone || user.phone,
@@ -188,9 +188,13 @@ export async function submitApplication(user, body, { submittedAt = new Date() }
   const auditGender = allowedGender.includes(body.auditGender) ? body.auditGender : 'unspecified';
   const name = String(body.applicantName || user.name || '').trim();
   if (name.length < 2) throw httpError(400, 'Applicant name is required.');
+  if (!body.consentAt) throw httpError(400, 'consentAt is required before scoring.');
+  const consentAt = new Date(body.consentAt);
+  if (Number.isNaN(consentAt.getTime())) throw httpError(400, 'consentAt must be a date.');
   const count = await Application.countDocuments();
   const app = await Application.create({
-    reference: `FIN-${1001 + count}`,
+    reference: reference || `FIN-${1001 + count}`,
+    consentAt,
     borrower: actorId(user),
     applicantName: name,
     auditGender,
@@ -222,8 +226,15 @@ export async function decideApplication(app, officer, options) {
   if (app.status !== 'submitted') throw httpError(400, 'This application already has a decision.');
   if (!['approved', 'rejected'].includes(outcome)) throw httpError(400, 'Decision must be approved or rejected.');
   const cleanNotes = String(notes || '').trim();
+  const overrideReason = String(options.overrideReason || '').trim();
   if (outcome === 'rejected' && cleanNotes.length < 8) {
-    throw httpError(400, 'Add a short note explaining the rejection.');
+    throw httpError(400, 'notes must explain the rejection.');
+  }
+  const modelRec = app.ai?.modelRecommendation || app.ai?.recommendation;
+  const deskRec = app.ai?.recommendation;
+  const needsOverride = outcome === 'approved' && (modelRec === 'Decline' || deskRec === 'Decline' || deskRec === 'Further verification required');
+  if (needsOverride && overrideReason.length < 12) {
+    throw httpError(400, 'overrideReason is required (at least 12 characters) when approving a Decline or Further verification required recommendation.');
   }
   const rate = Number(options.annualInterestRate ?? 24);
   if (outcome === 'approved' && (!Number.isFinite(rate) || rate < 0 || rate > 48)) {
@@ -232,6 +243,7 @@ export async function decideApplication(app, officer, options) {
   app.decision = {
     outcome,
     notes: cleanNotes,
+    overrideReason: needsOverride ? overrideReason : '',
     annualInterestRate: outcome === 'approved' ? rate : null,
     officer: actorId(officer),
     decidedAt,

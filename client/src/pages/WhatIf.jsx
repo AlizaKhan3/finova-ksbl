@@ -44,6 +44,8 @@ export default function WhatIf() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [filed, setFiled] = useState(null);
+  const [filedScore, setFiledScore] = useState(null);
 
   useEffect(() => {
     if (!user) return;
@@ -52,10 +54,15 @@ export default function WhatIf() {
         .then((data) => {
           const own = data.applications?.[0];
           if (own) {
-            setForm(fromApplication(own));
+            const next = fromApplication(own);
+            setFiled(next);
+            setForm(next);
+            setFiledScore(null);
             setNote('These sliders start from your own file. Nothing you move is saved.');
           } else {
-            setForm(START);
+            setFiled(START);
+            setForm({ ...START });
+            setFiledScore(null);
             setNote('You have no file yet. This is a sample, not another borrower.');
           }
         })
@@ -65,12 +72,17 @@ export default function WhatIf() {
     const saved = sessionStorage.getItem('finova-whatif');
     if (saved) {
       try {
-        setForm({ ...START, ...JSON.parse(saved) });
+        const next = { ...START, ...JSON.parse(saved) };
+        setFiled(next);
+        setForm(next);
+        setFiledScore(null);
         setNote('Starting from the last application you opened. Nothing is saved.');
         return;
       } catch { /* use the sample */ }
     }
-    setForm(START);
+    setFiled(START);
+    setForm({ ...START });
+    setFiledScore(null);
     setNote('Sample file for the desk. It is not tied to a borrower account, and nothing is saved.');
   }, [user]);
 
@@ -78,11 +90,15 @@ export default function WhatIf() {
     if (!form) return;
     const handle = setTimeout(() => {
       api('/api/what-if', { method: 'POST', body: form })
-        .then((data) => { setResult(data.result); setError(''); })
+        .then((data) => {
+          setResult(data.result);
+          if (filed && JSON.stringify(form) === JSON.stringify(filed)) setFiledScore(data.result.score);
+          setError('');
+        })
         .catch((err) => setError(err.message));
     }, 220);
     return () => clearTimeout(handle);
-  }, [form]);
+  }, [form, filed]);
 
   function set(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -94,13 +110,16 @@ export default function WhatIf() {
         <p className="eyebrow">Live model</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold md:text-4xl">What-if</h1>
         <p className="mt-2 max-w-2xl text-sm text-stone-600">{note || 'Move a slider. FINOVA rescores with the logistic regression.'}</p>
+        {filed && (
+          <button type="button" className="btn-ghost mt-3" onClick={() => setForm({ ...filed })}>Reset to filed values</button>
+        )}
       </div>
       {error && <Banner tone="error">{error}</Banner>}
       {!form && <p className="text-sm text-stone-500">Loading your figures…</p>}
       {form && result && (
         <div className="sticky top-0 z-10 -mx-4 flex items-baseline justify-between border-b border-[#e6e2da] bg-[#f7f6f3]/95 px-4 py-3 backdrop-blur lg:hidden">
           <span className="font-display text-4xl font-extrabold tracking-tight">{result.score}</span>
-          <span className="text-sm font-semibold">{result.riskBand} risk · {result.recommendation}</span>
+          <span className="text-sm font-semibold">{result.riskBand} risk · {filedScore == null ? '' : `${result.score - filedScore > 0 ? '+' : ''}${result.score - filedScore} vs filed`}</span>
         </div>
       )}
       {form && (
@@ -128,7 +147,10 @@ export default function WhatIf() {
                 <div>
                   <Pill value={result.riskBand} />
                   <p className="mt-2 text-sm font-semibold">Recommendation: {result.recommendation}</p>
-                  <p className="mt-1 text-xs text-stone-500">Not saved. A loan officer still decides a real file.</p>
+                  <p className="mt-1 text-xs text-stone-500">
+                    Not saved. {filedScore == null ? '' : `Diff from filed score: ${result.score - filedScore > 0 ? '+' : ''}${result.score - filedScore}.`}
+                    Model {result.modelVersion}. Trained on synthetic data. Scores support a decision, they do not make one.
+                  </p>
                 </div>
               </div>
               <div className="mt-4"><Factors factors={(result.factors || []).slice(0, 5)} /></div>

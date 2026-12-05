@@ -17,7 +17,8 @@ import publicRoutes from './routes/public.js';
 import warningRoutes from './routes/warnings.js';
 
 const app = express();
-app.use(cors());
+const clientOrigin = (process.env.CLIENT_ORIGIN || '').split(',').map((item) => item.trim()).filter(Boolean);
+app.use(cors({ origin: clientOrigin.length ? clientOrigin : true }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', async (_req, res) => {

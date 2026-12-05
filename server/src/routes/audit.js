@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { Application, AuditEvent, Loan } from '../models.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
-import { demoRestore, demoTamper, verifyAudit } from '../audit.js';
+import { demoRestore, demoTamper, reanchor, verifyAudit } from '../audit.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -46,6 +46,14 @@ router.post('/:id/demo-tamper', requireRole('loan_officer', 'admin'), wrap(async
   const event = await AuditEvent.findById(req.params.id);
   if (!event) throw httpError(404, 'Audit event not found.');
   await demoTamper(event);
+  const result = await verifyAudit(event);
+  res.json({ event, result });
+}));
+
+router.post('/:id/reanchor', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+  const event = await AuditEvent.findById(req.params.id);
+  if (!event) throw httpError(404, 'Audit event not found.');
+  await reanchor(event);
   const result = await verifyAudit(event);
   res.json({ event, result });
 }));

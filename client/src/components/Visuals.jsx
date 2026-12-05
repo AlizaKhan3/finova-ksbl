@@ -30,6 +30,18 @@ export function Pill({ value, children }) {
   );
 }
 
+export function ScoreNote({ ai }) {
+  const source = ai?.explanation?.source;
+  const provider = ai?.explanation?.provider;
+  const fromModel = source === 'llm' ? (provider === 'openai' ? 'OpenAI' : 'Gemini') : 'Template';
+  return (
+    <p className="mt-2 text-xs leading-relaxed text-stone-500">
+      Explanation: {fromModel}. Model {ai?.modelVersion || '—'}. Trained on synthetic data.
+      Scores support a decision, they do not make one.
+    </p>
+  );
+}
+
 export function ScoreRing({ score = 0, band }) {
   const pct = Math.min(1, Math.max(0, (score - 300) / 600));
   const radius = 52;

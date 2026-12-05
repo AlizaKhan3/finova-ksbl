@@ -21,4 +21,22 @@ router.get('/', wrap(async (_req, res) => {
   res.json({ warnings });
 }));
 
+router.post('/:loanId/ack', wrap(async (req, res) => {
+  const note = String(req.body?.note || '').trim();
+  if (note.length < 8) {
+    const error = new Error('note must explain why this alert is acknowledged.');
+    error.status = 400;
+    throw error;
+  }
+  const loan = await Loan.findById(req.params.loanId);
+  if (!loan) {
+    const error = new Error('Loan not found.');
+    error.status = 404;
+    throw error;
+  }
+  loan.warningAck = { note, at: new Date(), officerId: req.user.id };
+  await loan.save();
+  res.json({ loanId: loan.id, warningAck: loan.warningAck });
+}));
+
 export default router;

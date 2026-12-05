@@ -2,7 +2,7 @@ import { round2 } from './money.js';
 
 /** Early-warning signal from repayment behaviour and a drop in reported revenue. */
 export function warningFor(loan, applicationRevenue) {
-  if (loan.status !== 'active') return null;
+  if (loan.status !== 'active' || loan.warningAck?.note) return null;
   const now = new Date();
   let overdue = 0;
   let late = 0;

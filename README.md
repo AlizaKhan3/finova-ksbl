@@ -45,14 +45,19 @@ Other seeded borrowers use `Borrower@123`: `imran@finova.pk`, `fatima@finova.pk`
 
 Seeded book, after `npm run seed`:
 
-| Ref | Borrower | State | What to show |
-| --- | --- | --- | --- |
-| FIN-1001 | Usman Raza | Disbursed, payments on time | Clean retail loan |
-| FIN-1002 | Ayesha Khan | Disbursed, one late and one overdue | The signed-in borrower's loan |
-| FIN-1003 | Zainab Gul | Disbursed despite a high-risk score | Officer override |
-| FIN-1004 | Fatima Bibi | Rejected | Plain-language decline |
-| FIN-1005 | Hina Shah | Approved, not disbursed | Disburse button |
-| FIN-1006 | Imran Ali | Waiting, medium risk | Live approve / disburse |
+`npm run seed` deletes every user, application, loan, and audit event in the database named by `MONGO_URI`. Give each person their own database, for example `mongodb://127.0.0.1:27017/finova_ayesha`, so one seed does not wipe a teammate. A full reseed finishes in well under a minute.
+
+References are fixed. Scores below are from model `finova-lr-2` (they moved when DSCR became a feature; the old spec’s 885 / 651 were `finova-lr-1`).
+
+| Ref | Borrower | Role in the demo |
+| --- | --- | --- |
+| FIN-1001 | Usman Raza | Clean disbursed retail loan, payments on time |
+| FIN-1002 | Ayesha Khan | Borrower login. Low risk (about 894). Urdu explanation, path, and a medium early warning (one installment overdue) |
+| FIN-1003 | Zainab Gul | Early warning, high: several overdue installments and reported revenue down. Approved with an override reason |
+| FIN-1004 | Fatima Bibi | Rejected application |
+| FIN-1005 | Hina Shah | Approved, not yet disbursed |
+| FIN-1006 | Imran Ali | Waiting Medium / Review file for live approve-and-disburse, and for the tamper demo |
+| FIN-1007 | Tariq Mehmood | Chips-shop expansion: DSCR, data confidence, feasibility, further verification |
 
 CNICs in the seed are fictional. `auditGender` is stored for the admin fairness report only. It is not a model input.
 
@@ -60,8 +65,8 @@ CNICs in the seed are fictional. `auditGender` is stored for the admin fairness 
 
 1. Open the site. The landing page is the product: the problem (a rejection with no reason, a spreadsheet anyone can edit), the three pillars, and **Sign in**.
 2. **Enter as borrower.** Open FIN-1002. Switch the explanation to **اردو**. She is already low risk, so the path underneath only lists small lifts the model still pays for.
-3. Open **What-if** (it is in the phone bottom bar). Drag **Utility bills on time**. The score, band, and factor bars update from the scoring service. Nothing is saved.
-4. Sign out. **Enter as loan officer.** Open Imran Ali, FIN-1006. The path says paying utility bills on time for 3 more months moves him about **651 → 716**, from Medium to Low. That pair of numbers is a second call to the model.
+3. Open **What-if**. Drag **Utility bills on time**, then **Reset to filed values**. The score is debounced (about 220ms) and nothing is saved. On Ayesha’s already-strong file the integer score may not move until the slider is near zero. Imran’s path card is the obvious before/after.
+4. Sign out. **Enter as loan officer.** Open Imran Ali, FIN-1006 (about 696, Medium, Review). The path’s first move is a model rescore, about **696 → 818**.
 5. **Audit trail.** On his submitted row, **Tamper test**, then **Verify**. Or from the repo: `npm run demo:tamper --prefix server -- FIN-1006`. Open `/verify`, paste `FIN-1006`, and the public page is red, with the stored hash and the recomputed hash. **Restore record**, or `npm run demo:tamper --prefix server -- FIN-1006 --restore`, and it is intact again. The page does not show his name or income. Those fields are not in the chain memo.
 6. Optional: **Enter as admin**, open **Fairness**. The same file scored with a gender label attached does not move (gap 0). The officer still decides.
 
@@ -152,6 +157,7 @@ Copy each `.env.example`. Do not commit real keys. Empty means "use the default"
 | `MONGODB_URI` | unset | Used only when `MONGO_URI` is empty. This is the name Atlas onboarding usually writes |
 | `JWT_SECRET` | `dev-only-finova-change-me` | HMAC secret for access tokens. Set a real value before any shared deployment |
 | `AI_SERVICE_URL` | `http://127.0.0.1:4319` | FastAPI base URL |
+| `CLIENT_ORIGIN` | empty (any origin) | Comma-separated browser origins allowed by CORS. Set this in a shared deployment |
 | `SOLANA_RPC_URL` | `https://api.devnet.solana.com` | RPC for memo transactions and verify |
 | `SOLANA_SECRET_KEY` | empty | Base58 secret or a JSON byte array. Empty means local anchors |
 
@@ -277,6 +283,13 @@ The canonical string is JSON with sorted keys. The SHA-256 of that string is the
 - Replace the synthetic training set with consented repayment history before anyone treats a score as a lending input. Review it for proxy bias. Keep the "not a final decision" line.
 - Branch assignment, cash collection by field officer, and an SMS reminder for the overdue installment on Ayesha's loan.
 - Do not collect gender or religion into the model.
+
+## Judge questions
+
+- **Is the model real customer data?** No. It is a logistic regression trained on synthetic applications. The score card says so.
+- **What goes on Solana?** Only `FINOVA|v1|<event>|<id>|<sha256>`. Names, CNIC, phone, city, and amounts stay in MongoDB. `/verify` shows hashes, not the person.
+- **How do you know a record was edited?** Verify rebuilds the hash from the live database row and compares it with the stored anchor. Tamper test changes the loan amount without updating the hash, so the check turns tampered. Restore puts the amount back.
+- **Does the language model decide?** No. Gemini or the template only phrases numbers the scorer already computed. If there is no API key, or the call fails, the template is used and the badge says Template.
 
 ## Push this to GitHub
 

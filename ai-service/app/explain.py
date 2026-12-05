@@ -71,7 +71,7 @@ def template(assessment: dict, source: str = "template", note: str = "") -> dict
         f"The score model recommends {assessment.get('modelRecommendation') or recommendation}. "
         f"After affordability and evidence, the desk recommendation is {recommendation}. "
         f"Largest factors: {factor_sentence}. "
-        f"This is decision support for the loan officer. Branch policy and the interview still decide the loan. "
+        f"Scores support a decision, they do not make one. "
         f"The model was trained on synthetic data and does not use gender, religion, or CNIC."
     )
     afford = assessment.get("affordability") or {}

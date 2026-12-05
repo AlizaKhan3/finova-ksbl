@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { businessLabel, pkr, prettyDate } from '../lib/format';
-import { Banner, Factors, Pill, ScoreRing } from '../components/Visuals';
+import { Banner, Factors, Pill, ScoreNote, ScoreRing } from '../components/Visuals';
 import PathToApproval from '../components/PathToApproval';
 import { AffordabilityCard, EvidencePanel, ExpansionCard } from '../components/BankFigures';
 
@@ -14,6 +14,7 @@ export default function ApplicationDetail() {
   const [error, setError] = useState('');
   const [urdu, setUrdu] = useState(false);
   const [notes, setNotes] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
   const [rate, setRate] = useState(24);
   const [busy, setBusy] = useState('');
 
@@ -60,7 +61,7 @@ export default function ApplicationDetail() {
     try {
       const data = await api(`/api/applications/${id}/decision`, {
         method: 'POST',
-        body: { outcome, notes, annualInterestRate: Number(rate), disburseNow },
+        body: { outcome, notes, annualInterestRate: Number(rate), disburseNow, overrideReason },
       });
       setBundle(data);
     } catch (err) {
@@ -95,6 +96,10 @@ export default function ApplicationDetail() {
             Estimated chance of satisfactory repayment: {ai.probabilityGood != null ? `${Math.round(ai.probabilityGood * 100)}%` : '—'}.
             Higher scores are safer. A loan officer makes the final decision. Gender, religion, ethnicity, and city are not model inputs.
           </p>
+          <ScoreNote ai={ai} />
+          {app.businessAgeMonths < 6 && (
+            <p className="mt-2 text-sm text-clay">This business is under 6 months old. That is outside the usual FINOVA book. Treat the score with extra caution.</p>
+          )}
           {ai.dataConfidence && (
             <p className="mt-2 text-sm font-semibold">
               Data confidence {ai.dataConfidence.percent}%
@@ -189,6 +194,26 @@ export default function ApplicationDetail() {
             <span className="label">Annual interest rate (%)</span>
             <input className="field" type="number" min="0" max="48" step="0.5" value={rate} onChange={(event) => setRate(event.target.value)} />
           </label>
+          {staff && (
+            <button className="btn-ghost" type="button" onClick={async () => {
+              setBusy('rescore');
+              setError('');
+              try {
+                const data = await api(`/api/applications/${id}/rescore`, { method: 'POST', body: {} });
+                setBundle((current) => ({ ...current, application: data.application }));
+              } catch (err) {
+                setError(err.message);
+              } finally {
+                setBusy('');
+              }
+            }}>Rescore</button>
+          )}
+          {(ai.recommendation === 'Decline' || ai.recommendation === 'Further verification required' || ai.modelRecommendation === 'Decline') && (
+            <label className="block">
+              <span className="label">Override reason</span>
+              <textarea className="field min-h-20" value={overrideReason} onChange={(event) => setOverrideReason(event.target.value)} placeholder="Required if you approve against Decline or further verification." />
+            </label>
+          )}
           <label className="block">
             <span className="label">Notes</span>
             <textarea className="field min-h-24" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="What did the visit confirm?" />

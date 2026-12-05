@@ -47,7 +47,6 @@ export function submittedPayload(app) {
     dependents: asInt(app.dependents),
     loanAmount: round2(app.loanAmount),
     tenureMonths: asInt(app.tenureMonths),
-    city: app.city || '',
     purpose: app.purpose || '',
     monthlyRevenue: round2(app.monthlyRevenue ?? app.monthlyIncome),
     businessExpenses: round2(app.businessExpenses ?? 0),
@@ -84,6 +83,7 @@ export function decisionPayload(app) {
     riskBand: app.ai?.riskBand || '',
     loanAmount: round2(app.loanAmount),
     annualInterestRate: app.decision?.annualInterestRate ?? null,
+    overrideReason: (app.decision?.overrideReason || '').trim(),
   };
 }
 
@@ -328,6 +328,18 @@ export async function demoRestore(event) {
   }
   event.demo = { tampered: false, originalLoanAmount: undefined };
   event.markModified('demo');
+  await event.save();
+  return event;
+}
+
+export async function reanchor(event) {
+  if (event.mode === 'solana' && event.signature && !String(event.signature).startsWith('mock_')) {
+    return event;
+  }
+  const chain = await anchor(event.memo);
+  event.signature = chain.signature;
+  event.mode = chain.mode;
+  event.chainError = chain.chainError || '';
   await event.save();
   return event;
 }

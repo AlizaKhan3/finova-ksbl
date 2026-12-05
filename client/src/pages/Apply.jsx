@@ -29,6 +29,7 @@ export default function Apply() {
   const [form, setForm] = useState({ ...EMPTY, phone: user.phone || '', city: user.city || '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   function set(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -56,7 +57,8 @@ export default function Apply() {
         loanAmount: Number(form.loanAmount),
         tenureMonths: Number(form.tenureMonths),
       };
-      const data = await api('/api/applications', { method: 'POST', body });
+      if (!consent) throw new Error('consentAt is required before scoring.');
+      const data = await api('/api/applications', { method: 'POST', body: { ...body, consentAt: new Date().toISOString() } });
       navigate(`/applications/${data.application._id}`);
     } catch (err) {
       setError(err.message);
@@ -142,7 +144,14 @@ export default function Apply() {
         </p>
       </section>
 
-      <button className="btn-primary w-full sm:w-auto" disabled={busy} type="submit">
+      {Number(form.businessAgeMonths) < 6 && (
+        <Banner tone="warn">This business is under 6 months old. FINOVA is aimed at existing earners, not new startups. You can still submit, and the officer will see the same warning.</Banner>
+      )}
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" className="mt-1 h-5 w-5" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+        <span>I agree that FINOVA may score these figures to support a loan decision. Scores support a decision, they do not make one.</span>
+      </label>
+      <button className="btn-primary w-full sm:w-auto" disabled={busy || !consent} type="submit">
         {busy ? 'Scoring the application…' : 'Submit and score'}
       </button>
     </form>

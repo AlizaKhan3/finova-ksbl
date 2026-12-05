@@ -89,6 +89,7 @@ router.post('/:id/decision', requireRole('loan_officer', 'admin'), wrap(async (r
   await decideApplication(app, req.user, {
     outcome: req.body.outcome,
     notes: req.body.notes,
+    overrideReason: req.body.overrideReason,
     annualInterestRate: req.body.annualInterestRate,
     disburseNow: Boolean(req.body.disburseNow),
   });

@@ -16,6 +16,7 @@ const decisionSchema = new mongoose.Schema(
   {
     outcome: { type: String, enum: ['approved', 'rejected'] },
     notes: { type: String, default: '' },
+    overrideReason: { type: String, default: '' },
     annualInterestRate: { type: Number, default: null },
     officer: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     decidedAt: Date,
@@ -50,6 +51,7 @@ const applicationSchema = new mongoose.Schema(
     loanAmount: Number,
     tenureMonths: Number,
     purpose: String,
+    consentAt: Date,
     evidence: { type: mongoose.Schema.Types.Mixed, default: {} },
     expansion: { type: mongoose.Schema.Types.Mixed, default: null },
     status: {
@@ -99,6 +101,7 @@ const loanSchema = new mongoose.Schema(
     approvedAt: Date,
     disbursedAt: Date,
     reportedMonthlyRevenue: Number,
+    warningAck: { type: mongoose.Schema.Types.Mixed, default: null },
     installments: [installmentSchema],
     payments: [paymentSchema],
   },

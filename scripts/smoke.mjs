@@ -66,6 +66,7 @@ console.log(`AI scores strong=${strong.score} (${strong.riskBand}) weak=${weak.s
 
 const apiHealth = await call(API, '/api/health');
 assert(apiHealth.mongo === 'up', 'mongo is not up');
+assert(apiHealth.ai?.ok, 'scoring service is not up');
 
 const officer = await call(API, '/api/auth/login', { method: 'POST', body: { email: 'officer@finova.pk', password: 'Officer@123' } });
 const borrower = await call(API, '/api/auth/login', { method: 'POST', body: { email: 'borrower@finova.pk', password: 'Borrower@123' } });
@@ -91,6 +92,7 @@ const created = await call(API, '/api/applications', {
     loanAmount: 70000,
     tenureMonths: 12,
     purpose: 'Smoke test: a second sewing machine for wedding-season orders.',
+    consentAt: new Date().toISOString(),
   },
 });
 const appId = created.application._id;
@@ -100,7 +102,7 @@ assert(created.application.ai?.explanation?.lender, 'lender explanation missing'
 const decision = await call(API, `/api/applications/${appId}/decision`, {
   method: 'POST',
   token: officer.token,
-  body: { outcome: 'approved', notes: 'Smoke test approval.', annualInterestRate: 24, disburseNow: true },
+  body: { outcome: 'approved', notes: 'Smoke test approval.', overrideReason: 'Smoke file is still self-declared; officer accepts it for the test only.', annualInterestRate: 24, disburseNow: true },
 });
 assert(decision.loan?.installments?.length === 12, 'schedule was not created');
 assert(decision.application.status === 'disbursed', 'application was not marked disbursed');
@@ -147,6 +149,58 @@ assert(bare.uri === 'mongodb://10.0.0.8:27017/finova' && bare.database === 'fino
 let rejected = false;
 try { srv.classifyMongoUri('postgres://localhost/finova'); } catch { rejected = true; }
 assert(rejected, 'bad scheme should be rejected');
+
+const whatIf = await call(API, '/api/what-if', {
+  method: 'POST',
+  token: borrower.token,
+  body: {
+    businessType: 'transport',
+    businessAgeMonths: 18,
+    monthlyIncome: 52000,
+    incomeStability: 58,
+    monthlyExpenses: 34000,
+    mobileWalletTransactions: 20,
+    mobileWalletVolume: 48000,
+    utilityOnTimeRate: 100,
+    existingDebt: 18000,
+    pastRepaymentScore: 63,
+    dependents: 3,
+    loanAmount: 110000,
+    tenureMonths: 12,
+  },
+});
+assert(whatIf.result?.score >= 300, 'what-if did not score');
+
+const pub = await call(API, '/api/public/verify?q=FIN-1002');
+assert(pub.status === 'intact', `public verify FIN-1002 expected intact, got ${pub.status}`);
+assert(pub.notice?.toLowerCase().includes('hash'), 'public verify missing hash-only notice');
+assert(!JSON.stringify(pub).includes('Ayesha'), 'public verify leaked a name');
+assert(!JSON.stringify(pub).includes('monthlyIncome'), 'public verify leaked financial fields');
+
+const evidence = await call(API, `/api/applications/${appId}/evidence`, {
+  method: 'POST',
+  token: officer.token,
+  body: { field: 'utilityOnTimeRate', source: 'utility_bills', note: 'Smoke bill check' },
+});
+const evidenceEvent = evidence.audits.find((event) => event.eventType === 'evidence_verified');
+assert(evidenceEvent, 'evidence was not anchored');
+const evidenceCheck = await call(API, `/api/audit/${evidenceEvent._id}/verify`, { method: 'POST', token: officer.token });
+assert(evidenceCheck.result.status === 'intact', 'evidence anchor did not verify');
+
+const warnings = await call(API, '/api/warnings', { token: officer.token });
+assert(Array.isArray(warnings.warnings), 'warnings missing');
+const fairness = await call(API, '/api/fairness', { token: admin.token });
+assert(fairness.model?.pairedCheck?.gap === 0, 'fairness gap is not 0');
+assert(String(fairness.officerDecides || '').toLowerCase().includes('officer'), 'fairness missing human decision line');
+
+const noToken = await fetch(`${API}/api/what-if`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+assert(noToken.status === 401, `what-if without token should be 401, got ${noToken.status}`);
+const forbidden = await fetch(`${API}/api/fairness`, { headers: { Authorization: `Bearer ${borrower.token}` } });
+assert(forbidden.status === 403, `borrower fairness should be 403, got ${forbidden.status}`);
+
+const queue = await call(API, '/api/applications?q=FIN-1006', { token: officer.token });
+const imran = queue.applications.find((app) => app.reference === 'FIN-1006');
+assert(imran && imran.status === 'submitted' && imran.ai?.riskBand === 'Medium', `FIN-1006 should be a waiting Medium file, got ${imran?.status} ${imran?.ai?.riskBand}`);
 
 console.log('Smoke test passed.');
 console.log(`Portfolio disbursed=${portfolio.totals.disbursed} outstanding=${portfolio.totals.outstanding} rate=${portfolio.totals.repaymentRate}`);

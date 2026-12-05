@@ -5,6 +5,20 @@ import { requireAuth, signToken } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 
 const router = Router();
+const signInAttempts = new Map();
+
+function limitSignIn(req, res, next) {
+  const key = req.ip || 'local';
+  const now = Date.now();
+  const recent = (signInAttempts.get(key) || []).filter((at) => now - at < 60_000);
+  if (recent.length >= 20) {
+    res.status(429).json({ error: 'Too many sign-in attempts. Wait a minute and try again.' });
+    return;
+  }
+  recent.push(now);
+  signInAttempts.set(key, recent);
+  next();
+}
 
 router.post('/register', wrap(async (req, res) => {
   const name = String(req.body.name || '').trim();
@@ -28,7 +42,7 @@ router.post('/register', wrap(async (req, res) => {
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 }));
 
-router.post('/login', wrap(async (req, res) => {
+router.post('/login', limitSignIn, wrap(async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
   const user = await User.findOne({ email }).select('+passwordHash');

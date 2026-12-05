@@ -51,10 +51,19 @@ router.get('/', wrap(async (_req, res) => {
     months.set(key, round2((months.get(key) || 0) + loan.principal));
   }
   const monthly = [...months.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, amount]) => ({ month, disbursed: amount }));
+  const par30 = round2(disbursedLoans.reduce((sum, loan) => {
+    const late = (loan.installments || []).some((row) => {
+      if (row.status === 'on_time' || row.status === 'pending') return false;
+      const days = (now - new Date(row.dueDate)) / 86400000;
+      return days > 30 && (row.amountPaid || 0) + 0.49 < row.amountDue;
+    });
+    return sum + (late ? (loan.outstanding || 0) : 0);
+  }, 0));
   res.json({
     totals: {
       disbursed,
       outstanding,
+      par30,
       repaymentRate: due > 0 ? round2(paid / due) : null,
       activeLoans: loans.filter((loan) => loan.status === 'active').length,
       closedLoans: loans.filter((loan) => loan.status === 'closed').length,

@@ -35,6 +35,7 @@ export default function Portfolio() {
         <Stat label="Outstanding" value={pkr(data.totals.outstanding)} />
         <Stat label="Repayment rate" value={data.totals.repaymentRate == null ? '—' : `${Math.round(data.totals.repaymentRate * 100)}%`} detail={rate} />
         <Stat label="Active loans" value={String(data.totals.activeLoans)} detail={`${data.totals.borrowers} borrowers · ${data.totals.waitingApplications} waiting`} />
+        <Stat label="PAR30" value={pkr(data.totals.par30 || 0)} detail="Outstanding with a payment over 30 days past due" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-5">

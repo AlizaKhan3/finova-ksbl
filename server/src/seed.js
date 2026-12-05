@@ -61,15 +61,18 @@ export async function seed({ force = false } = {}) {
     pastRepaymentScore: verified('bank_statement'),
     businessAgeMonths: verified('supplier_invoices'),
   };
+  console.warn('SEED WIPES every user, application, loan, and audit event in this database. Use a personal MONGO_URI such as mongodb://127.0.0.1:27017/finova_yourname.');
   const file = (user, fields, submittedAt) => submitApplication(user, {
     ...fields,
+    consentAt: submittedAt.toISOString(),
     evidence: fields.evidence || allVerified,
     applicantName: user.name,
     phone: user.phone,
     city: user.city,
-  }, { submittedAt });
+  }, { submittedAt, reference: fields.reference });
 
   const usmanApp = await file(usman, {
+    reference: 'FIN-1001',
     businessType: 'retail',
     businessAgeMonths: 84,
     monthlyIncome: 125000,
@@ -99,6 +102,7 @@ export async function seed({ force = false } = {}) {
   }
 
   const ayeshaApp = await file(ayesha, {
+    reference: 'FIN-1002',
     businessType: 'tailoring',
     businessAgeMonths: 48,
     monthlyIncome: 72000,
@@ -127,6 +131,7 @@ export async function seed({ force = false } = {}) {
   await payInstallment(ayeshaApp.loan, 2, officer, 17);
 
   const zainabApp = await file(zainab, {
+    reference: 'FIN-1003',
     businessType: 'agriculture',
     businessAgeMonths: 20,
     monthlyIncome: 38000,
@@ -151,6 +156,7 @@ export async function seed({ force = false } = {}) {
   await decideApplication(zainabApp, officer, {
     outcome: 'approved',
     notes: seasonalNote,
+    overrideReason: 'Committee override: seasonal orchard income, weekly Quetta visit, score is a guide not a veto.',
     annualInterestRate: 26,
     disburseNow: true,
     decidedAt: at(2026, 8, 1),
@@ -159,6 +165,7 @@ export async function seed({ force = false } = {}) {
   await Loan.updateOne({ _id: zainabApp.loan }, { $set: { reportedMonthlyRevenue: 22000 } });
 
   const fatimaApp = await file(fatima, {
+    reference: 'FIN-1004',
     businessType: 'food',
     businessAgeMonths: 6,
     monthlyIncome: 28000,
@@ -183,6 +190,7 @@ export async function seed({ force = false } = {}) {
   });
 
   await file(hina, {
+    reference: 'FIN-1005',
     businessType: 'livestock',
     businessAgeMonths: 36,
     monthlyIncome: 54000,
@@ -208,6 +216,7 @@ export async function seed({ force = false } = {}) {
   }));
 
   await file(tariq, {
+    reference: 'FIN-1007',
     businessType: 'retail',
     businessAgeMonths: 96,
     monthlyIncome: 300000,
@@ -250,6 +259,7 @@ export async function seed({ force = false } = {}) {
   }, at(2026, 12, 4));
 
   await file(imran, {
+    reference: 'FIN-1006',
     businessType: 'transport',
     businessAgeMonths: 18,
     monthlyIncome: 52000,
