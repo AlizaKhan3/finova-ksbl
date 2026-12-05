@@ -7,6 +7,7 @@ const DEMOS = [
   ['Borrower', 'borrower@finova.pk', 'Borrower@123', 'Ayesha Khan · tailoring, Karachi'],
   ['Loan officer', 'officer@finova.pk', 'Officer@123', 'Bilal Hussain · Lahore branch'],
   ['Admin', 'admin@finova.pk', 'Admin@123', 'Sana Qureshi · portfolio and audit'],
+  ['Manager', 'manager@finova.pk', 'Manager@123', 'Farah Malik · checker'],
 ];
 
 export default function Login() {

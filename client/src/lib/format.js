@@ -18,6 +18,7 @@ export function businessLabel(value) {
 
 export function roleLabel(role) {
   if (role === 'loan_officer') return 'Loan officer';
+  if (role === 'manager') return 'Manager';
   if (role === 'admin') return 'Admin';
   if (role === 'borrower') return 'Borrower';
   return role || '';

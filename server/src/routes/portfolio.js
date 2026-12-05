@@ -7,7 +7,7 @@ import { refreshActiveLoans } from '../workflow.js';
 import { getModelCard } from '../scoring.js';
 
 const router = Router();
-router.use(requireAuth, requireRole('loan_officer', 'admin'));
+router.use(requireAuth, requireRole('loan_officer', 'manager', 'admin'));
 
 router.get('/', wrap(async (_req, res) => {
   await refreshActiveLoans();

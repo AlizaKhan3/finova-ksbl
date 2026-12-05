@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 import { idOf } from '../money.js';
 import { decideApplication, submitApplication, verifyEvidence, EVIDENCE_SOURCES } from '../workflow.js';
+import { flags, isStaff, proposeDecision } from '../approvals.js';
 import { assess } from '../scoring.js';
 import { BUSINESS_TYPES, TENURES } from '../constants.js';
 
@@ -11,7 +12,7 @@ const router = Router();
 router.use(requireAuth);
 
 function staff(user) {
-  return user.role === 'admin' || user.role === 'loan_officer';
+  return isStaff(user);
 }
 
 function canSee(user, app) {
@@ -59,7 +60,7 @@ router.get('/:id', wrap(async (req, res) => {
   res.json({ application, loan, audits });
 }));
 
-router.post('/:id/rescore', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/rescore', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const app = await Application.findById(req.params.id);
   if (!app) throw httpError(404, 'Application not found.');
   if (app.status !== 'submitted') throw httpError(400, 'Only a waiting application can be rescored.');
@@ -74,7 +75,7 @@ router.get('/meta/evidence-sources', wrap(async (_req, res) => {
   res.json({ sources: EVIDENCE_SOURCES.filter((source) => source !== 'self_declared') });
 }));
 
-router.post('/:id/evidence', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/evidence', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const app = await Application.findById(req.params.id);
   if (!app) throw httpError(404, 'Application not found.');
   await verifyEvidence(app, req.user, req.body || {});
@@ -83,16 +84,25 @@ router.post('/:id/evidence', requireRole('loan_officer', 'admin'), wrap(async (r
   res.json({ application, audits });
 }));
 
-router.post('/:id/decision', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/decision', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const app = await Application.findById(req.params.id);
   if (!app) throw httpError(404, 'Application not found.');
-  await decideApplication(app, req.user, {
+  const body = {
     outcome: req.body.outcome,
     notes: req.body.notes,
     overrideReason: req.body.overrideReason,
     annualInterestRate: req.body.annualInterestRate,
     disburseNow: Boolean(req.body.disburseNow),
-  });
+  };
+  if (flags().makerChecker) {
+    const approval = await proposeDecision(app, req.user, body);
+    if (approval) {
+      const application = await populate(Application.findById(app.id));
+      res.status(201).json({ application, approval, loan: null });
+      return;
+    }
+  }
+  await decideApplication(app, req.user, body);
   const application = await populate(Application.findById(app.id));
   const loan = application.loan ? await Loan.findById(application.loan) : null;
   const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');

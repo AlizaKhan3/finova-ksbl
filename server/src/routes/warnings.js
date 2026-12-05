@@ -6,7 +6,7 @@ import { refreshActiveLoans } from '../workflow.js';
 import { warningFor } from '../warnings.js';
 
 const router = Router();
-router.use(requireAuth, requireRole('loan_officer', 'admin'));
+router.use(requireAuth, requireRole('loan_officer', 'manager', 'admin'));
 
 router.get('/', wrap(async (_req, res) => {
   await refreshActiveLoans();

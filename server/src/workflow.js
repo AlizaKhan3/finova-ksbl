@@ -223,7 +223,7 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
 
 export async function decideApplication(app, officer, options) {
   const { outcome, notes = '', disburseNow = false, decidedAt = new Date() } = options;
-  if (app.status !== 'submitted') throw httpError(400, 'This application already has a decision.');
+  if (!['submitted', 'pending_approval'].includes(app.status)) throw httpError(400, 'This application already has a decision.');
   if (!['approved', 'rejected'].includes(outcome)) throw httpError(400, 'Decision must be approved or rejected.');
   const cleanNotes = String(notes || '').trim();
   const overrideReason = String(options.overrideReason || '').trim();

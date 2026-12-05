@@ -4,13 +4,14 @@ import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 import { idOf } from '../money.js';
 import { disburseLoan, recordPayment, refreshActiveLoans } from '../workflow.js';
+import { flags, isStaff, proposeDisburse } from '../approvals.js';
 import { syncLoan } from '../schedule.js';
 
 const router = Router();
 router.use(requireAuth);
 
 function staff(user) {
-  return user.role === 'admin' || user.role === 'loan_officer';
+  return isStaff(user);
 }
 
 router.get('/', wrap(async (req, res) => {
@@ -39,15 +40,20 @@ router.get('/:id', wrap(async (req, res) => {
   res.json({ loan, application, audits });
 }));
 
-router.post('/:id/disburse', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/disburse', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const loan = await Loan.findById(req.params.id);
   if (!loan) throw httpError(404, 'Loan not found.');
+  if (flags().makerChecker && loan.status === 'approved') {
+    const approval = await proposeDisburse(loan, req.user, req.body?.note);
+    res.status(201).json({ approval, loan });
+    return;
+  }
   await disburseLoan(loan, req.user, {});
   const fresh = await Loan.findById(loan.id).populate('borrower', 'name email city phone').populate('officer', 'name');
   res.json({ loan: fresh });
 }));
 
-router.post('/:id/repayments', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/repayments', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const loan = await Loan.findById(req.params.id);
   if (!loan) throw httpError(404, 'Loan not found.');
   await recordPayment(loan, req.body, req.user);

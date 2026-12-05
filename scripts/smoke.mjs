@@ -99,11 +99,19 @@ const appId = created.application._id;
 assert(created.application.ai?.score >= 300, 'application was not scored');
 assert(created.application.ai?.explanation?.lender, 'lender explanation missing');
 
-const decision = await call(API, `/api/applications/${appId}/decision`, {
+let decision = await call(API, `/api/applications/${appId}/decision`, {
   method: 'POST',
   token: officer.token,
   body: { outcome: 'approved', notes: 'Smoke test approval.', overrideReason: 'Smoke file is still self-declared; officer accepts it for the test only.', annualInterestRate: 24, disburseNow: true },
 });
+if (!decision.loan && decision.approval) {
+  const manager = await call(API, '/api/auth/login', { method: 'POST', body: { email: 'manager@finova.pk', password: 'Manager@123' } });
+  decision = await call(API, `/api/approvals/${decision.approval._id}/approve`, {
+    method: 'POST',
+    token: manager.token,
+    body: { note: 'Checker confirms the smoke recommendation.' },
+  });
+}
 assert(decision.loan?.installments?.length === 12, 'schedule was not created');
 assert(decision.application.status === 'disbursed', 'application was not marked disbursed');
 

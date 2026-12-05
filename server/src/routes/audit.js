@@ -8,7 +8,7 @@ const router = Router();
 router.use(requireAuth);
 
 async function canSee(user, event) {
-  if (user.role === 'admin' || user.role === 'loan_officer') return true;
+  if (user.role === 'admin' || user.role === 'loan_officer' || user.role === 'manager') return true;
   if (event.applicationId) {
     const app = await Application.findById(event.applicationId).select('borrower');
     if (app && String(app.borrower) === user.id) return true;
@@ -20,7 +20,7 @@ async function canSee(user, event) {
   return false;
 }
 
-router.post('/reanchor-mocks', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/reanchor-mocks', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const events = await AuditEvent.find({
     $or: [{ mode: 'mock' }, { signature: /^mock_/ }],
   }).limit(200);
@@ -32,7 +32,7 @@ router.post('/reanchor-mocks', requireRole('loan_officer', 'admin'), wrap(async 
   res.json({ count: updated.length, events: updated });
 }));
 
-router.get('/', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.get('/', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const filter = {};
   if (req.query.applicationId) filter.applicationId = String(req.query.applicationId);
   const events = await AuditEvent.find(filter).sort({ createdAt: -1 }).limit(300).populate('actor', 'name role');
@@ -54,7 +54,7 @@ router.post('/:id/verify', wrap(async (req, res) => {
   res.json({ event, result });
 }));
 
-router.post('/:id/demo-tamper', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/demo-tamper', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const event = await AuditEvent.findById(req.params.id);
   if (!event) throw httpError(404, 'Audit event not found.');
   await demoTamper(event);
@@ -62,7 +62,7 @@ router.post('/:id/demo-tamper', requireRole('loan_officer', 'admin'), wrap(async
   res.json({ event, result });
 }));
 
-router.post('/:id/reanchor', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/reanchor', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const event = await AuditEvent.findById(req.params.id);
   if (!event) throw httpError(404, 'Audit event not found.');
   await reanchor(event);
@@ -70,7 +70,7 @@ router.post('/:id/reanchor', requireRole('loan_officer', 'admin'), wrap(async (r
   res.json({ event, result });
 }));
 
-router.post('/:id/demo-restore', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+router.post('/:id/demo-restore', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
   const event = await AuditEvent.findById(req.params.id);
   if (!event) throw httpError(404, 'Audit event not found.');
   await demoRestore(event);

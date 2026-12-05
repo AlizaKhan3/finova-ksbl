@@ -4,14 +4,15 @@ import { useAuth } from '../context/AuthContext';
 import { roleLabel } from '../lib/format';
 
 const LINKS = [
-  { to: '/desk', label: 'Desk', end: true, roles: ['borrower', 'loan_officer', 'admin'] },
+  { to: '/desk', label: 'Desk', end: true, roles: ['borrower', 'loan_officer', 'manager', 'admin'] },
   { to: '/apply', label: 'New application', roles: ['borrower'] },
-  { to: '/what-if', label: 'What-if', roles: ['borrower', 'loan_officer', 'admin'] },
-  { to: '/applications', label: 'Applications', roles: ['borrower', 'loan_officer', 'admin'] },
-  { to: '/loans', label: 'Loans', roles: ['borrower', 'loan_officer', 'admin'] },
-  { to: '/portfolio', label: 'Portfolio', roles: ['loan_officer', 'admin'] },
+  { to: '/what-if', label: 'What-if', roles: ['borrower', 'loan_officer', 'manager', 'admin'] },
+  { to: '/applications', label: 'Applications', roles: ['borrower', 'loan_officer', 'manager', 'admin'] },
+  { to: '/loans', label: 'Loans', roles: ['borrower', 'loan_officer', 'manager', 'admin'] },
+  { to: '/approvals', label: 'Approvals', roles: ['loan_officer', 'manager', 'admin'] },
+  { to: '/portfolio', label: 'Portfolio', roles: ['loan_officer', 'manager', 'admin'] },
   { to: '/fairness', label: 'Fairness', roles: ['admin'] },
-  { to: '/audit', label: 'Audit trail', roles: ['loan_officer', 'admin'] },
+  { to: '/audit', label: 'Audit trail', roles: ['loan_officer', 'manager', 'admin'] },
 ];
 
 const BORROWER_TABS = [

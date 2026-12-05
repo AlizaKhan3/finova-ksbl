@@ -14,7 +14,7 @@ export default function LoanDetail() {
   const [amount, setAmount] = useState('');
   const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [busy, setBusy] = useState(false);
-  const staff = user.role === 'loan_officer' || user.role === 'admin';
+  const staff = user.role === 'loan_officer' || user.role === 'manager' || user.role === 'admin';
 
   async function load() {
     const data = await api(`/api/loans/${id}`);

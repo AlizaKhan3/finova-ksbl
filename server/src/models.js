@@ -5,9 +5,10 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true, select: false },
-    role: { type: String, enum: ['borrower', 'loan_officer', 'admin'], required: true },
+    role: { type: String, enum: ['borrower', 'loan_officer', 'manager', 'admin'], required: true },
     phone: { type: String, default: '' },
     city: { type: String, default: '' },
+    active: { type: Boolean, default: true },
   },
   { timestamps: true },
 );
@@ -33,6 +34,11 @@ const applicationSchema = new mongoose.Schema(
     city: String,
     cnic: { type: String, default: '' },
     auditGender: { type: String, enum: ['woman', 'man', 'unspecified'], default: 'unspecified' },
+    applicantType: { type: String, enum: ['individual', 'sole_proprietor', 'registered_company'], default: 'individual' },
+    company: { type: mongoose.Schema.Types.Mixed, default: null },
+    version: { type: Number, default: 1 },
+    docStatus: { type: String, default: 'none' },
+    holdReason: { type: String, default: '' },
     businessType: { type: String, required: true },
     businessAgeMonths: Number,
     monthlyIncome: Number,
@@ -56,7 +62,7 @@ const applicationSchema = new mongoose.Schema(
     expansion: { type: mongoose.Schema.Types.Mixed, default: null },
     status: {
       type: String,
-      enum: ['submitted', 'approved', 'rejected', 'disbursed'],
+      enum: ['submitted', 'under_review', 'pending_approval', 'approved', 'rejected', 'disbursed', 'on_hold', 'returned_for_correction'],
       default: 'submitted',
       index: true,
     },
@@ -82,7 +88,8 @@ const paymentSchema = new mongoose.Schema({
   installmentNumber: Number,
   amount: Number,
   paidAt: Date,
-  recordedStatus: String,
+    recordedStatus: String,
+    reversedBy: { type: mongoose.Schema.Types.ObjectId, default: null },
 });
 
 const loanSchema = new mongoose.Schema(
@@ -131,7 +138,47 @@ const auditSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+const approvalSchema = new mongoose.Schema(
+  {
+    action: { type: String, required: true },
+    entityType: { type: String, required: true },
+    entityId: { type: String, required: true, index: true },
+    applicationId: { type: String, index: true },
+    proposedPayload: mongoose.Schema.Types.Mixed,
+    proposalHash: String,
+    targetHash: String,
+    amount: Number,
+    tierRequired: { type: String, enum: ['officer', 'manager'], default: 'officer' },
+    makerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    makerNote: { type: String, default: '' },
+    proposedAt: Date,
+    checkerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    checkerNote: { type: String, default: '' },
+    checkedAt: Date,
+    status: { type: String, default: 'pending', index: true },
+    previousApprovalId: String,
+    cycle: { type: Number, default: 1 },
+    aiSnapshot: mongoose.Schema.Types.Mixed,
+    docSnapshot: mongoose.Schema.Types.Mixed,
+    demo: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+
+const securityEventSchema = new mongoose.Schema(
+  {
+    actorId: String,
+    action: String,
+    code: String,
+    entityId: String,
+    at: Date,
+  },
+  { timestamps: true },
+);
+
 export const User = mongoose.model('User', userSchema);
+export const Approval = mongoose.model('Approval', approvalSchema);
+export const SecurityEvent = mongoose.model('SecurityEvent', securityEventSchema);
 export const Application = mongoose.model('Application', applicationSchema);
 export const Loan = mongoose.model('Loan', loanSchema);
 export const AuditEvent = mongoose.model('AuditEvent', auditSchema);

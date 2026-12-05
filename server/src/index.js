@@ -15,6 +15,8 @@ import whatIfRoutes from './routes/whatif.js';
 import fairnessRoutes from './routes/fairness.js';
 import publicRoutes from './routes/public.js';
 import warningRoutes from './routes/warnings.js';
+import approvalRoutes, { securityRouter } from './routes/approvals.js';
+import { flags } from './approvals.js';
 
 const app = express();
 const clientOrigin = (process.env.CLIENT_ORIGIN || '').split(',').map((item) => item.trim()).filter(Boolean);
@@ -42,6 +44,7 @@ app.get('/api/health', async (_req, res) => {
     mongo: mongoose.connection.readyState === 1 ? 'up' : 'down',
     ai,
     solana,
+    flags: flags(),
   });
 });
 
@@ -54,6 +57,8 @@ app.use('/api/loans', loanRoutes);
 app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/warnings', warningRoutes);
 app.use('/api/audit', auditRoutes);
+app.use('/api/approvals', approvalRoutes);
+app.use('/api/security-events', securityRouter);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'No such API route.' });
@@ -66,7 +71,7 @@ app.use((error, _req, res, _next) => {
   }
   const status = error.status || (error.name === 'CastError' ? 400 : 500);
   if (status >= 500) console.error(error);
-  res.status(status).json({ error: error.message || 'Server error' });
+  res.status(status).json({ error: error.message || 'Server error', ...(error.code ? { code: error.code } : {}) });
 });
 
 const port = Number(process.env.PORT || 4318);

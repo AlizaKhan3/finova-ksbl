@@ -17,6 +17,7 @@ export default function ApplicationDetail() {
   const [overrideReason, setOverrideReason] = useState('');
   const [rate, setRate] = useState(24);
   const [busy, setBusy] = useState('');
+  const [makerChecker, setMakerChecker] = useState(false);
 
   async function load() {
     const data = await api(`/api/applications/${id}`);
@@ -25,6 +26,7 @@ export default function ApplicationDetail() {
 
   useEffect(() => {
     load().catch((err) => setError(err.message));
+    api('/api/health').then((health) => setMakerChecker(Boolean(health.flags?.makerChecker))).catch(() => {});
   }, [id]);
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export default function ApplicationDetail() {
   if (!bundle) return <p className="text-sm text-stone-500">Loading the application…</p>;
 
   const { application: app, loan, audits } = bundle;
-  const staff = user.role === 'loan_officer' || user.role === 'admin';
+  const staff = user.role === 'loan_officer' || user.role === 'manager' || user.role === 'admin';
   const ai = app.ai || {};
   const explanation = ai.explanation || {};
 
@@ -187,7 +189,11 @@ export default function ApplicationDetail() {
         </section>
       )}
 
-      {staff && app.status === 'submitted' && (
+      {staff && app.status === 'pending_approval' && (
+        <Banner>This file is waiting for a checker. The officer’s recommendation is not a decision until someone else approves it.</Banner>
+      )}
+
+      {staff && (app.status === 'submitted' || app.status === 'under_review') && (
         <section className="card space-y-4 p-5">
           <h2 className="font-display text-2xl">Officer decision</h2>
           <label className="block max-w-xs">
@@ -221,7 +227,7 @@ export default function ApplicationDetail() {
           </label>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <button className="btn-primary w-full sm:w-auto" type="button" disabled={!!busy} onClick={() => decide('approved', true)}>
-              {busy === 'approved-disburse' ? 'Saving…' : 'Approve and disburse'}
+              {busy === 'approved-disburse' ? 'Saving…' : (makerChecker ? 'Submit for approval' : 'Approve and disburse')}
             </button>
             <button className="btn-ghost" type="button" disabled={!!busy} onClick={() => decide('approved', false)}>Approve only</button>
             <button className="btn-danger" type="button" disabled={!!busy} onClick={() => decide('rejected', false)}>Reject</button>

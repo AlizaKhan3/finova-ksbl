@@ -46,6 +46,7 @@ export async function seed({ force = false } = {}) {
     { name: 'Tariq Mehmood', email: 'tariq@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0306-7778899', city: 'Rawalpindi' },
     { name: 'Bilal Hussain', email: 'officer@finova.pk', passwordHash: await bcrypt.hash('Officer@123', 10), role: 'loan_officer', phone: '0321-7778899', city: 'Lahore' },
     { name: 'Sana Qureshi', email: 'admin@finova.pk', passwordHash: await bcrypt.hash('Admin@123', 10), role: 'admin', phone: '0333-8889900', city: 'Karachi' },
+    { name: 'Farah Malik', email: 'manager@finova.pk', passwordHash: await bcrypt.hash('Manager@123', 10), role: 'manager', phone: '0345-1010101', city: 'Lahore', active: true },
   ]);
 
   const verified = (source) => ({ status: 'verified', source });
@@ -283,6 +284,7 @@ export async function seed({ force = false } = {}) {
   console.log('  tariq@finova.pk     Borrower@123   Tariq Mehmood, chips shop');
   console.log('  officer@finova.pk   Officer@123    Bilal Hussain');
   console.log('  admin@finova.pk     Admin@123      Sana Qureshi');
+  console.log('  manager@finova.pk   Manager@123    Farah Malik, checker');
   return { seeded: true };
 }
 
