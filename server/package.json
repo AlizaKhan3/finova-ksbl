@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "seed": "node src/seed.js --force",
     "solana:setup": "node scripts/solana-setup.js",
+    "check:env": "node scripts/check-env.js",
     "demo:tamper": "node scripts/demo-tamper.js"
   },
   "dependencies": {

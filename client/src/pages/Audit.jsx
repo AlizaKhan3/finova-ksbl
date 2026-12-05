@@ -8,6 +8,8 @@ export default function AuditPage() {
   const [events, setEvents] = useState(null);
   const [health, setHealth] = useState(null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     api('/api/audit').then((data) => setEvents(data.events)).catch((err) => setError(err.message));
@@ -32,6 +34,30 @@ export default function AuditPage() {
             ? ` New events are written as Solana devnet memos from ${solana.address}.`
             : ` ${solana?.warning || 'Solana is in local mode, so hashes are stored in MongoDB and still verify.'}`}
         </p>
+        <button
+          type="button"
+          className="btn-ghost mt-3"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setNote('');
+            try {
+              const data = await api('/api/audit/reanchor-mocks', { method: 'POST', body: {} });
+              const onChain = data.events.filter((event) => event.mode === 'solana').length;
+              setNote(onChain
+                ? `Re-anchored ${onChain} of ${data.count} mock events on devnet.`
+                : `Checked ${data.count} mock events. They stayed local. Fund the devnet wallet, restart the API, then press this again.`);
+              const fresh = await api('/api/audit');
+              setEvents(fresh.events);
+              setHealth(await api('/api/health'));
+            } catch (err) {
+              setNote(err.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >{busy ? 'Re-anchoring…' : 'Re-anchor mock events'}</button>
+        {note && <p className="mt-2 text-sm text-stone-600">{note}</p>}
       </div>
       <div className="space-y-3">
         {events.map((event) => <EventCard key={event._id} event={event} />)}

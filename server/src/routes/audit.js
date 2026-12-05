@@ -20,6 +20,18 @@ async function canSee(user, event) {
   return false;
 }
 
+router.post('/reanchor-mocks', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+  const events = await AuditEvent.find({
+    $or: [{ mode: 'mock' }, { signature: /^mock_/ }],
+  }).limit(200);
+  const updated = [];
+  for (const event of events) {
+    await reanchor(event);
+    updated.push({ id: event.id, mode: event.mode, signature: event.signature });
+  }
+  res.json({ count: updated.length, events: updated });
+}));
+
 router.get('/', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
   const filter = {};
   if (req.query.applicationId) filter.applicationId = String(req.query.applicationId);

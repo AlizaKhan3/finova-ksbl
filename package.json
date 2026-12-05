@@ -7,7 +7,8 @@
     "dev": "node scripts/dev.mjs",
     "smoke": "node scripts/smoke.mjs",
     "e2e": "playwright test -c e2e/playwright.config.js",
-    "seed": "npm run seed --prefix server"
+    "seed": "npm run seed --prefix server",
+    "check:env": "npm run check:env --prefix server"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1"
