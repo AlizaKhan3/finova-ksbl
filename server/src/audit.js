@@ -39,8 +39,8 @@ export function submittedPayload(app) {
     monthlyIncome: round2(app.monthlyIncome),
     incomeStability: asInt(app.incomeStability),
     monthlyExpenses: round2(app.monthlyExpenses),
-    mobileWalletTransactions: asInt(app.mobileWalletTransactions),
-    mobileWalletVolume: round2(app.mobileWalletVolume),
+    mobileWalletTransactions: asInt(app.walletLink?.declared?.mobileWalletTransactions ?? app.mobileWalletTransactions),
+    mobileWalletVolume: round2(app.walletLink?.declared?.mobileWalletVolume ?? app.mobileWalletVolume),
     utilityOnTimeRate: asInt(app.utilityOnTimeRate),
     existingDebt: round2(app.existingDebt),
     pastRepaymentScore: asInt(app.pastRepaymentScore),
@@ -65,8 +65,13 @@ export function walletLinkedPayload(app) {
   };
 }
 
-export function evidencePayload(app, field) {
-  const row = app.evidence?.[field] || {};
+const isoOrEmpty = (value) => (value ? new Date(value).toISOString() : '');
+
+// When rebuilding an older event, `at` picks the matching verification from the history, not the latest one.
+export function evidencePayload(app, field, at) {
+  const history = Array.isArray(app.evidenceHistory) ? app.evidenceHistory : [];
+  const past = at ? history.find((row) => row.field === field && isoOrEmpty(row.verifiedAt) === at) : null;
+  const row = past || app.evidence?.[field] || {};
   return {
     event: 'evidence_verified',
     applicationId: idOf(app),
@@ -253,7 +258,7 @@ async function rebuildPayload(event) {
     const app = await Application.findById(event.applicationId || event.entityId);
     if (!app) return null;
     if (event.eventType === 'application_submitted') return submittedPayload(app);
-    if (event.eventType === 'evidence_verified') return evidencePayload(app, event.payload?.field);
+    if (event.eventType === 'evidence_verified') return evidencePayload(app, event.payload?.field, event.payload?.verifiedAt);
     return decisionPayload(app);
   }
   const loan = await Loan.findById(event.loanId || event.entityId);

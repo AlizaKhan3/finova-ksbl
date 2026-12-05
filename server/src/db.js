@@ -16,7 +16,7 @@ export async function connectDb({ allowMemory = true } = {}) {
     return { mode: info.scheme === 'srv' ? 'atlas' : 'server', ...info };
   } catch (error) {
     if (!allowMemory || !info.local) {
-      console.error(`Could not connect to MongoDB at ${info.hosts.join(', ')}`);
+      console.error(`Could not connect to MongoDB at ${info.hosts.join(', ')}: ${error?.name || ''} ${String(error?.message || '').replace(/mongodb(\+srv)?:\/\/\S+/g, 'mongodb://***')}`);
       throw error;
     }
     console.warn(`MongoDB is not running at ${info.hosts.join(', ')}.`);

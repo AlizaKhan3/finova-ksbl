@@ -3,7 +3,7 @@ import { httpError } from './http.js';
 import { recordAudit, walletLinkedPayload } from './audit.js';
 import { assess } from './scoring.js';
 import { creditView } from './creditView.js';
-import { aiPayload, defaultEvidence } from './workflow.js';
+import { aiPayload, assertEditable, defaultEvidence, pushEvidenceHistory } from './workflow.js';
 import { asInt, round2 } from './money.js';
 
 export const WALLET_PROVIDERS = [
@@ -67,6 +67,7 @@ export const WalletProvider = {
 };
 
 export async function linkWallet(app, user, body) {
+  assertEditable(app, 'The wallet on this file');
   rateLimitWallet(user.id);
   const provider = String(body.provider || '').trim().toLowerCase();
   if (!PROVIDER_IDS.has(provider)) {
@@ -90,6 +91,13 @@ export async function linkWallet(app, user, body) {
   };
   evidence.mobileWalletTransactions = { ...stamp };
   evidence.mobileWalletVolume = { ...stamp };
+  pushEvidenceHistory(app, 'mobileWalletTransactions', { ...stamp });
+  pushEvidenceHistory(app, 'mobileWalletVolume', { ...stamp });
+  // Keep the figures the borrower declared, so the submission event still verifies after the link.
+  const declared = {
+    mobileWalletTransactions: app.mobileWalletTransactions,
+    mobileWalletVolume: app.mobileWalletVolume,
+  };
   app.mobileWalletTransactions = asInt(summary.monthlyTransactionCount);
   app.mobileWalletVolume = round2(summary.monthlyVolume);
   app.evidence = evidence;
@@ -100,6 +108,7 @@ export async function linkWallet(app, user, body) {
     linkedAt: linkedAt.toISOString(),
     label: LABEL,
     summary,
+    declared,
   };
   app.markModified('evidence');
   app.markModified('walletLink');

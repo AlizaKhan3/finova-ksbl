@@ -185,6 +185,32 @@ export function aiPayload(record) {
   };
 }
 
+function cleanCompany(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const text = (value, max) => String(value ?? '').trim().slice(0, max);
+  const company = { registrationNumber: text(raw.registrationNumber, 40), legalName: text(raw.legalName, 160) };
+  return company.registrationNumber || company.legalName ? company : null;
+}
+
+// Underwriting inputs can only change while the file is still being assessed (spec: decided files are frozen).
+export const EDITABLE_STATUSES = ['submitted', 'under_review', 'returned_for_correction', 'on_hold'];
+export function assertEditable(app, what = 'This file') {
+  if (app.status === 'pending_approval') {
+    throw httpError(409, `${what} cannot change while a decision is waiting for approval. Cancel the proposal first.`, 'FILE_LOCKED');
+  }
+  if (!EDITABLE_STATUSES.includes(app.status)) {
+    throw httpError(409, `${what} cannot change after a decision.`, 'FILE_LOCKED');
+  }
+}
+
+// Each verification is kept, so an earlier evidence event still verifies after the field is checked again.
+export function pushEvidenceHistory(app, field, row) {
+  const history = Array.isArray(app.evidenceHistory) ? [...app.evidenceHistory] : [];
+  history.push({ field, ...row });
+  app.evidenceHistory = history;
+  app.markModified('evidenceHistory');
+}
+
 // References are FIN-<1001 + n>. Concurrent submits can pick the same n, so retry on the unique index.
 async function createWithReference(fields, fixed) {
   if (fixed) return Application.create({ ...fields, reference: fixed });
@@ -219,7 +245,7 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
   const fields = {
     consentAt,
     applicantType: ['individual', 'sole_proprietor', 'registered_company'].includes(body.applicantType) ? body.applicantType : 'individual',
-    company: body.company || null,
+    company: cleanCompany(body.company),
     borrower: actorId(user),
     applicantName: name,
     auditGender,
@@ -322,6 +348,7 @@ export async function decideApplication(app, officer, options) {
 }
 
 export async function verifyEvidence(app, officer, { field, source, note }) {
+  assertEditable(app, 'Evidence on this file');
   if (!EVIDENCE_FIELDS.includes(field)) throw httpError(400, 'That figure cannot be verified here.');
   if (!EVIDENCE_SOURCES.includes(source) || source === 'self_declared') {
     throw httpError(400, 'Choose how the evidence was checked.');
@@ -337,6 +364,7 @@ export async function verifyEvidence(app, officer, { field, source, note }) {
   };
   app.evidence = evidence;
   app.markModified('evidence');
+  pushEvidenceHistory(app, field, evidence[field]);
   await app.save();
   await recordAudit({
     eventType: 'evidence_verified',

@@ -3,3 +3,5 @@ uploads/
 secrets/
 node_modules/
 scripts/
+.env.local
+.vercel

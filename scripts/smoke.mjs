@@ -114,6 +114,11 @@ if (apiHealth.flags?.docVerification) {
     if (!response.ok) throw new Error(`upload ${type} failed ${response.status}`);
   }
 }
+const evidence = await call(API, `/api/applications/${appId}/evidence`, {
+  method: 'POST',
+  token: officer.token,
+  body: { field: 'utilityOnTimeRate', source: 'utility_bills', note: 'Smoke bill check' },
+});
 let decision = await call(API, `/api/applications/${appId}/decision`, {
   method: 'POST',
   token: officer.token,
@@ -200,11 +205,13 @@ assert(pub.notice?.toLowerCase().includes('hash'), 'public verify missing hash-o
 assert(!JSON.stringify(pub).includes('Ayesha'), 'public verify leaked a name');
 assert(!JSON.stringify(pub).includes('monthlyIncome'), 'public verify leaked financial fields');
 
-const evidence = await call(API, `/api/applications/${appId}/evidence`, {
+// A decided file is frozen: evidence can no longer change it.
+const lateEvidence = await fetch(`${API}/api/applications/${appId}/evidence`, {
   method: 'POST',
-  token: officer.token,
-  body: { field: 'utilityOnTimeRate', source: 'utility_bills', note: 'Smoke bill check' },
+  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${officer.token}` },
+  body: JSON.stringify({ field: 'pastRepaymentScore', source: 'bank_statement', note: 'Too late' }),
 });
+assert(lateEvidence.status === 409, `evidence after disbursement should be 409, got ${lateEvidence.status}`);
 const evidenceEvent = evidence.audits.find((event) => event.eventType === 'evidence_verified');
 assert(evidenceEvent, 'evidence was not anchored');
 const evidenceCheck = await call(API, `/api/audit/${evidenceEvent._id}/verify`, { method: 'POST', token: officer.token });

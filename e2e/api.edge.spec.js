@@ -116,7 +116,6 @@ test.describe('application validation', () => {
 
   test('blank required numeric field is rejected, not coerced to 0', async ({ request }) => {
     // Bug: Number('') === 0, so a blank businessAgeMonths/dependents/existingDebt silently becomes 0.
-    test.fail(true, 'cleanApplicationInput coerces "" / null to 0 instead of 400 for required numeric fields');
     const r = await submit(request, { businessAgeMonths: '' });
     expect(r.status).toBe(400);
   });
@@ -131,7 +130,6 @@ test.describe('application validation', () => {
 
   test('concurrent submissions both succeed with distinct references', async ({ request }) => {
     // Bug: reference = FIN-(1001 + countDocuments()) is racy; parallel submits collide on the unique index → 409.
-    test.fail(true, 'reference generation is count-based and races under concurrent submits (409 "That record already exists.")');
     const results = await Promise.all([0, 1, 2].map((i) => submit(request, { purpose: `Concurrent submit number ${i}.` })));
     expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
   });

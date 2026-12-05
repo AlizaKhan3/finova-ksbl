@@ -171,7 +171,8 @@ export async function proposeDecision(app, maker, body) {
     proposalHash,
     targetHash,
     amount,
-    tierRequired: tierFor(action, amount),
+    // Paying out the money is a manager decision, whatever the amount (same rule as POST /loans/:id/disburse).
+    tierRequired: payload.disburseNow ? 'manager' : tierFor(action, amount),
     makerId: maker.id,
     makerNote: payload.notes,
     proposedAt: new Date(),
@@ -323,7 +324,8 @@ export async function cancelProposal(approval, user, note) {
     throw httpError(409, 'ALREADY_RESOLVED', 'ALREADY_RESOLVED');
   }
   approval.status = 'cancelled';
-  approval.makerNote = `${approval.makerNote} ${clean}`.trim();
+  // makerNote is part of the anchored proposal hash, so the cancel reason goes in its own field.
+  approval.checkerNote = clean;
   await approval.save();
   if (approval.applicationId) {
     await Application.updateOne({ _id: approval.applicationId, status: 'pending_approval' }, { $set: { status: 'submitted' } });
