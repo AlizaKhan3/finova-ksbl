@@ -129,7 +129,7 @@ From the repo root, after the three installs, `npm run dev` starts all of them. 
 docker compose up --build
 ```
 
-The client is published on port 4317 and calls `http://localhost:4318`. Put `GEMINI_API_KEY` in the shell environment before `docker compose up` if you want live explanations. Compose passes `MONGO_URI=mongodb://mongo:27017/finova`.
+The client is published on port 4317 and calls `http://localhost:4318`. Put `GEMINI_API_KEY` in the shell environment before `docker compose up` if you want live explanations. Compose passes `MONGO_URI=mongodb://mongo:27017/finova` and `CLIENT_ORIGIN=http://localhost:4317`. A public host such as Render or Railway is not wired in this repo. Point the client build at the API with `VITE_API_URL`, and set the API `CLIENT_ORIGIN` to that site.
 
 ### Solana devnet
 

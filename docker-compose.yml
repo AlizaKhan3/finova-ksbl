@@ -30,6 +30,7 @@ services:
       AI_SERVICE_URL: http://ai:4319
       SOLANA_RPC_URL: ${SOLANA_RPC_URL:-https://api.devnet.solana.com}
       SOLANA_SECRET_KEY: ${SOLANA_SECRET_KEY:-}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:4317}
     depends_on:
       - mongo
       - ai
