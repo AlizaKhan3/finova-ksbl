@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "e2e": "playwright test -c e2e/playwright.config.js",
     "seed": "npm run seed --prefix server"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
   }
 }

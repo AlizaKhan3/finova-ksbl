@@ -16,4 +16,7 @@ npm-debug.log*
 *.log
 .python-version
 coverage/
+test-results/
+playwright-report/
+blob-report/
 .vite/

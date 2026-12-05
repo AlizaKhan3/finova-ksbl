@@ -44,7 +44,7 @@ export async function assess(input, options = {}) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...input, includePath, explain }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(Number(process.env.AI_TIMEOUT_MS || 20000)),
     });
     if (!response.ok) {
       const text = await response.text();
