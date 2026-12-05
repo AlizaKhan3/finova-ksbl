@@ -1,0 +1,5 @@
+.env
+uploads/
+secrets/
+node_modules/
+scripts/

@@ -261,6 +261,13 @@ export async function approveProposal(approval, user, note = '') {
   );
   if (!claimed) throw httpError(409, 'ALREADY_RESOLVED', 'ALREADY_RESOLVED');
   const maker = await User.findById(claimed.makerId);
+  if (!maker || maker.active === false) {
+    // The maker left or was disabled after proposing: never execute on their behalf (spec R12).
+    claimed.status = 'escalated';
+    claimed.checkerNote = `${claimed.checkerNote} Maker is no longer active; re-propose.`.trim();
+    await claimed.save();
+    throw httpError(409, 'The officer who proposed this is no longer active. Ask an active officer to propose it again.', 'MAKER_UNAVAILABLE');
+  }
   try {
     const result = await execute(claimed, { id: maker.id, name: maker.name, role: maker.role });
     claimed.status = 'executed';

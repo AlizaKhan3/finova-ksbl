@@ -8,6 +8,7 @@ process so the coefficients stay readable. This is not a bureau model.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import joblib
@@ -20,7 +21,11 @@ from sklearn.preprocessing import StandardScaler
 from app.affordability import affordability_report
 
 MODEL_VERSION = "finova-lr-2"
-MODEL_PATH = Path(__file__).resolve().parents[1] / "model" / "credit_model.joblib"
+BUNDLED_MODEL_PATH = Path(__file__).resolve().parents[1] / "model" / "credit_model.joblib"
+# Serverless filesystems are read-only outside /tmp, so cache the trained model there when needed.
+MODEL_PATH = Path(os.environ["MODEL_PATH"]) if os.environ.get("MODEL_PATH") else (
+    Path("/tmp/finova/credit_model.joblib") if os.environ.get("VERCEL") else BUNDLED_MODEL_PATH
+)
 
 BUSINESS_PRIOR = {
     "agriculture": 0.35,
@@ -195,8 +200,11 @@ def _train() -> dict:
             "positiveRate": round(float(y.mean()), 3),
         },
     }
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(bundle, MODEL_PATH)
+    try:
+        MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+        joblib.dump(bundle, MODEL_PATH)
+    except OSError:
+        pass  # read-only filesystem: keep the in-memory bundle
     return bundle
 
 
@@ -204,9 +212,11 @@ def get_bundle() -> dict:
     global _BUNDLE
     if _BUNDLE is not None:
         return _BUNDLE
-    if MODEL_PATH.exists():
+    for candidate in (MODEL_PATH, BUNDLED_MODEL_PATH):
+        if not candidate.exists():
+            continue
         try:
-            loaded = joblib.load(MODEL_PATH)
+            loaded = joblib.load(candidate)
             if loaded.get("version") == MODEL_VERSION:
                 _BUNDLE = loaded
                 return _BUNDLE

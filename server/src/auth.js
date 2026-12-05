@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { httpError } from './http.js';
+import { User } from './models.js';
 
 export function jwtSecret() {
   if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
@@ -22,13 +23,24 @@ export function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) return next(httpError(401, 'Sign in required'));
+  let payload;
   try {
-    const payload = jwt.verify(token, jwtSecret());
-    req.user = { id: payload.sub, role: payload.role, name: payload.name, email: payload.email };
-    return next();
+    payload = jwt.verify(token, jwtSecret());
   } catch {
     return next(httpError(401, 'Session expired. Sign in again.'));
   }
+  // A signed token is not enough: the account must still exist and be active (spec R12),
+  // and the role comes from the database, not from the token.
+  return User.findById(payload.sub)
+    .select('name email role active')
+    .lean()
+    .then((account) => {
+      if (!account) return next(httpError(401, 'Session expired. Sign in again.'));
+      if (account.active === false) return next(httpError(403, 'This account is disabled.', 'USER_DISABLED'));
+      req.user = { id: String(account._id), role: account.role, name: account.name, email: account.email };
+      return next();
+    })
+    .catch(next);
 }
 
 export function requireRole(...roles) {

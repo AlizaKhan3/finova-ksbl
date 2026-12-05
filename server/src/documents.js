@@ -7,7 +7,8 @@ import { httpError } from './http.js';
 import { recordAudit } from './audit.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const uploadDir = path.join(__dirname, '../uploads');
+// Vercel's filesystem is read-only except /tmp (and /tmp does not persist between invocations).
+export const uploadDir = process.env.UPLOAD_DIR || (process.env.VERCEL ? '/tmp/finova-uploads' : path.join(__dirname, '../uploads'));
 
 const REQUIRED = {
   individual: ['cnic_front', 'cnic_back'],

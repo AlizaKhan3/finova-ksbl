@@ -102,7 +102,9 @@ assert(created.application.ai?.explanation?.lender, 'lender explanation missing'
 if (apiHealth.flags?.docVerification) {
   for (const type of ['cnic_front', 'cnic_back']) {
     const body = new FormData();
-    body.set('file', new Blob([Uint8Array.from([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' }), 'cnic.jpg');
+    // Unique bytes per run: identical files across borrowers trip DUPLICATE_FILE_OTHER_BORROWER (by design).
+    const nonce = crypto.getRandomValues(new Uint8Array(16));
+    body.set('file', new Blob([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, ...nonce, 0xff, 0xd9])], { type: 'image/jpeg' }), 'cnic.jpg');
     body.set('type', type);
     const response = await fetch(`${API}/api/applications/${appId}/documents`, {
       method: 'POST',

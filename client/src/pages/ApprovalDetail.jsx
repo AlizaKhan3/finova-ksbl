@@ -57,7 +57,9 @@ export default function ApprovalDetail() {
           <h2 className="section-title">{application.reference}</h2>
           <p className="mt-1 text-sm text-ink-muted">Score {application.ai?.score} · {application.ai?.riskBand} · {application.ai?.recommendation}</p>
           <Factors factors={application.ai?.factors} />
-          <Link className="mt-3 inline-block text-sm link" to={`/applications/${application._id}`}>Open the file</Link>
+          {busy
+            ? <span className="mt-3 inline-flex items-center gap-2 text-sm text-ink-muted" aria-live="polite"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink/15 border-t-ink" />Updating the file…</span>
+            : <Link className="mt-3 inline-block text-sm link" to={`/applications/${application._id}`}>Open the file</Link>}
         </section>
       )}
       <section className="card p-5">
@@ -73,7 +75,7 @@ export default function ApprovalDetail() {
             <textarea className="field min-h-24" value={note} onChange={(event) => setNote(event.target.value)} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" type="button" disabled={busy || own} onClick={() => act('approve')}>Approve</button>
+            <button className="btn-primary" type="button" disabled={busy || own} onClick={() => act('approve')}>{busy ? 'Working…' : 'Approve'}</button>
             <button className="btn-danger" type="button" disabled={busy || own} onClick={() => act('reject')}>Reject</button>
             {own && <button className="btn-ghost" type="button" disabled={busy} onClick={() => act('cancel')}>Cancel proposal</button>}
           </div>

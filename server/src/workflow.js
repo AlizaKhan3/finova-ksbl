@@ -39,7 +39,12 @@ export function cleanApplicationInput(body) {
     throw httpError(400, 'CNIC should look like 42101-1234567-1, or leave it blank.');
   }
   const number = (key, min, max) => {
-    const value = Number(body[key]);
+    const raw = body[key];
+    // Blank, null, booleans and arrays must not silently become 0.
+    if (raw == null || raw === '' || !['number', 'string'].includes(typeof raw) || (typeof raw === 'string' && !raw.trim())) {
+      throw httpError(400, `${key} is required.`);
+    }
+    const value = Number(raw);
     if (!Number.isFinite(value) || value < min || value > max) {
       throw httpError(400, `${key} must be between ${min} and ${max}.`);
     }
@@ -180,6 +185,21 @@ export function aiPayload(record) {
   };
 }
 
+// References are FIN-<1001 + n>. Concurrent submits can pick the same n, so retry on the unique index.
+async function createWithReference(fields, fixed) {
+  if (fixed) return Application.create({ ...fields, reference: fixed });
+  let next = 1001 + (await Application.countDocuments());
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      return await Application.create({ ...fields, reference: `FIN-${next}` });
+    } catch (error) {
+      if (error?.code !== 11000 || !error?.keyPattern?.reference) throw error;
+      next += 1 + Math.floor(Math.random() * 3);
+    }
+  }
+  throw httpError(409, 'Too many applications at once. Please submit again.');
+}
+
 export async function submitApplication(user, body, { submittedAt = new Date(), reference } = {}) {
   const input = cleanApplicationInput({
     ...body,
@@ -193,9 +213,10 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
   if (!body.consentAt) throw httpError(400, 'consentAt is required before scoring.');
   const consentAt = new Date(body.consentAt);
   if (Number.isNaN(consentAt.getTime())) throw httpError(400, 'consentAt must be a date.');
-  const count = await Application.countDocuments();
-  const app = await Application.create({
-    reference: reference || `FIN-${1001 + count}`,
+  // Only the seed passes a fixed reference; client-supplied docStatus/evidence are ignored otherwise.
+  const trusted = Boolean(reference);
+  if (!trusted) input.evidence = defaultEvidence({});
+  const fields = {
     consentAt,
     applicantType: ['individual', 'sole_proprietor', 'registered_company'].includes(body.applicantType) ? body.applicantType : 'individual',
     company: body.company || null,
@@ -204,8 +225,9 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
     auditGender,
     status: 'submitted',
     ...input,
-    docStatus: body.docStatus || (['1', 'true', 'yes'].includes(String(process.env.DOC_VERIFICATION_ENABLED || '').toLowerCase()) ? 'incomplete' : 'none'),
-  });
+    docStatus: (trusted && body.docStatus) || (['1', 'true', 'yes'].includes(String(process.env.DOC_VERIFICATION_ENABLED || '').toLowerCase()) ? 'incomplete' : 'none'),
+  };
+  const app = await createWithReference(fields, reference);
   await Application.collection.updateOne(
     { _id: app._id },
     { $set: { createdAt: submittedAt, updatedAt: submittedAt } },
