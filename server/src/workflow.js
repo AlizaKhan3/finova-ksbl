@@ -7,6 +7,7 @@ import { assess } from './scoring.js';
 import {
   decisionPayload,
   disbursementPayload,
+  evidencePayload,
   recordAudit,
   repaymentPayload,
   submittedPayload,
@@ -60,6 +61,120 @@ export function cleanApplicationInput(body) {
     loanAmount: round2(number('loanAmount', 5000, 500000)),
     tenureMonths,
     purpose,
+    ...cashFlowFields(body, number),
+    expansion: cleanExpansion(body.expansion),
+    evidence: defaultEvidence(body.evidence),
+  };
+}
+
+function cashFlowFields(body, number) {
+  const monthlyIncome = round2(number('monthlyIncome', 1000, 5000000));
+  const optional = (key, max) => {
+    if (body[key] == null || body[key] === '') return undefined;
+    return round2(number(key, 0, max));
+  };
+  const monthlyRevenue = optional('monthlyRevenue', 5000000) ?? monthlyIncome;
+  const businessExpenses = optional('businessExpenses', 5000000);
+  const householdExpenses = optional('householdExpenses', 5000000);
+  const existingMonthlyInstallments = optional('existingMonthlyInstallments', 500000) ?? 0;
+  const monthlyExpenses = businessExpenses != null && householdExpenses != null
+    ? round2(businessExpenses + householdExpenses)
+    : round2(number('monthlyExpenses', 0, 5000000));
+  return {
+    monthlyIncome: monthlyRevenue,
+    monthlyRevenue,
+    monthlyExpenses,
+    businessExpenses,
+    householdExpenses,
+    existingMonthlyInstallments,
+  };
+}
+
+function cleanExpansion(raw) {
+  if (!raw || raw.enabled === false) return null;
+  const num = (key) => {
+    const value = Number(raw[key]);
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+  };
+  const expansion = {
+    projectedMonthlyRevenue: num('projectedMonthlyRevenue'),
+    rent: num('rent'),
+    salaries: num('salaries'),
+    utilities: num('utilities'),
+    setupCost: num('setupCost'),
+  };
+  const any = Object.values(expansion).some((value) => value > 0);
+  return any ? expansion : null;
+}
+
+export const EVIDENCE_FIELDS = [
+  'monthlyRevenue',
+  'businessExpenses',
+  'householdExpenses',
+  'existingMonthlyInstallments',
+  'mobileWalletTransactions',
+  'mobileWalletVolume',
+  'utilityOnTimeRate',
+  'existingDebt',
+  'pastRepaymentScore',
+  'businessAgeMonths',
+];
+
+export const EVIDENCE_SOURCES = [
+  'self_declared',
+  'bank_statement',
+  'mobile_wallet',
+  'pos_qr',
+  'utility_bills',
+  'supplier_invoices',
+  'cnic_check',
+];
+
+export function defaultEvidence(overrides = {}) {
+  const evidence = {};
+  for (const field of EVIDENCE_FIELDS) {
+    const row = overrides[field] || {};
+    evidence[field] = {
+      status: row.status === 'verified' ? 'verified' : 'self_declared',
+      source: row.source || 'self_declared',
+      note: row.note || '',
+      verifiedAt: row.verifiedAt || null,
+      officerId: row.officerId || null,
+    };
+  }
+  return evidence;
+}
+
+export function evidenceMap(evidence = {}) {
+  const map = {};
+  for (const field of EVIDENCE_FIELDS) {
+    map[field] = evidence[field]?.status === 'verified' ? 'verified' : 'self_declared';
+  }
+  return map;
+}
+
+export function aiPayload(record) {
+  return {
+    monthlyIncome: record.monthlyIncome,
+    monthlyRevenue: record.monthlyRevenue ?? record.monthlyIncome,
+    businessExpenses: record.businessExpenses,
+    householdExpenses: record.householdExpenses,
+    existingMonthlyInstallments: record.existingMonthlyInstallments || 0,
+    incomeStability: record.incomeStability,
+    monthlyExpenses: record.monthlyExpenses,
+    mobileWalletTransactions: record.mobileWalletTransactions,
+    mobileWalletVolume: record.mobileWalletVolume,
+    utilityOnTimeRate: record.utilityOnTimeRate,
+    existingDebt: record.existingDebt,
+    pastRepaymentScore: record.pastRepaymentScore,
+    dependents: record.dependents,
+    businessAgeMonths: record.businessAgeMonths,
+    loanAmount: record.loanAmount,
+    tenureMonths: record.tenureMonths,
+    businessType: record.businessType,
+    annualInterestRate: record.decision?.annualInterestRate || 24,
+    expansion: record.expansion || undefined,
+    evidence: evidenceMap(record.evidence),
   };
 }
 
@@ -86,7 +201,7 @@ export async function submitApplication(user, body, { submittedAt = new Date() }
     { _id: app._id },
     { $set: { createdAt: submittedAt, updatedAt: submittedAt } },
   );
-  const assessment = await assess(input);
+  const assessment = await assess(aiPayload(app));
   app.ai = { ...assessment, assessedAt: submittedAt };
   app.createdAt = submittedAt;
   await app.save();
@@ -160,6 +275,38 @@ export async function decideApplication(app, officer, options) {
   await app.save();
   if (disburseNow) await disburseLoan(loan, officer, { disbursedAt: decidedAt, application: app });
   return { application: app, loan };
+}
+
+export async function verifyEvidence(app, officer, { field, source, note }) {
+  if (!EVIDENCE_FIELDS.includes(field)) throw httpError(400, 'That figure cannot be verified here.');
+  if (!EVIDENCE_SOURCES.includes(source) || source === 'self_declared') {
+    throw httpError(400, 'Choose how the evidence was checked.');
+  }
+  const verifiedAt = new Date();
+  const evidence = defaultEvidence(app.evidence || {});
+  evidence[field] = {
+    status: 'verified',
+    source,
+    note: String(note || '').trim(),
+    verifiedAt,
+    officerId: String(actorId(officer)),
+  };
+  app.evidence = evidence;
+  app.markModified('evidence');
+  await app.save();
+  await recordAudit({
+    eventType: 'evidence_verified',
+    entityType: 'application',
+    entityId: app.id,
+    applicationId: app.id,
+    payload: evidencePayload(app, field),
+    actorId: actorId(officer),
+    createdAt: verifiedAt,
+  });
+  const assessment = await assess(aiPayload(app));
+  app.ai = { ...assessment, assessedAt: new Date() };
+  await app.save();
+  return app;
 }
 
 export async function disburseLoan(loan, officer, { disbursedAt = new Date(), application } = {}) {

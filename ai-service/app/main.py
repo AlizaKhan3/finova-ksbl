@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
+from app.affordability import affordability_report, expansion_report
+from app.confidence import confidence_report
 from app.counterfactual import path_to_approval
 from app.explain import explain
 from app.fairness import fairness_report
@@ -38,6 +40,13 @@ class AssessIn(BaseModel):
     businessType: str = "other"
     city: str | None = None
     purpose: str | None = None
+    monthlyRevenue: float | None = None
+    businessExpenses: float | None = None
+    householdExpenses: float | None = None
+    existingMonthlyInstallments: float = 0
+    annualInterestRate: float = 24
+    expansion: dict | None = None
+    evidence: dict | None = None
     includePath: bool = True
     explain: bool = True
 
@@ -77,6 +86,21 @@ def model() -> dict:
     return model_card()
 
 
+def _worse(*labels: str) -> str:
+    rank = {"Approve": 0, "Review": 1, "Further verification required": 2, "Decline": 3}
+    return max(labels, key=lambda label: rank.get(label, 1))
+
+
+def _desk_recommendation(result: dict) -> str:
+    model = result.get("modelRecommendation") or result.get("recommendation") or "Review"
+    afford = (result.get("affordability") or {}).get("recommendation") or "Review"
+    blended = _worse(model, afford)
+    confidence = result.get("dataConfidence") or {}
+    if confidence and not confidence.get("sufficient", True):
+        return _worse(blended, "Further verification required")
+    return blended
+
+
 @app.get("/fairness")
 def fairness() -> dict:
     return fairness_report()
@@ -88,6 +112,14 @@ async def assess(body: AssessIn) -> dict:
     include_path = bool(raw.pop("includePath", True))
     explain_it = bool(raw.pop("explain", True))
     result = score_application(raw)
+    result["affordability"] = affordability_report(raw)
+    result["expansion"] = expansion_report(raw, result["affordability"])
+    if raw.get("evidence"):
+        result["dataConfidence"] = confidence_report(result["factors"], raw.get("evidence") or {})
+    else:
+        result["dataConfidence"] = None
+    result["modelRecommendation"] = result["recommendation"]
+    result["recommendation"] = _desk_recommendation(result)
     if include_path:
         result["pathToApproval"] = path_to_approval(raw, result)
     else:

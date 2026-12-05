@@ -17,10 +17,12 @@ export default function Dashboard() {
         const apps = await api('/api/applications');
         const loans = await api('/api/loans');
         let portfolio = null;
+        let warnings = [];
         if (user.role !== 'borrower') {
           portfolio = await api('/api/portfolio');
+          warnings = (await api('/api/warnings')).warnings;
         }
-        if (!cancel) setData({ applications: apps.applications, loans: loans.loans, portfolio });
+        if (!cancel) setData({ applications: apps.applications, loans: loans.loans, portfolio, warnings });
       } catch (err) {
         if (!cancel) setError(err.message);
       }
@@ -55,6 +57,27 @@ export default function Dashboard() {
           {' '}({Math.abs(daysFromToday(overdue[0].row.dueDate))} days).
           {user.role === 'borrower' ? ' Ask your loan officer to record the payment when you pay it.' : ' Open the loan to record it.'}
         </Banner>
+      )}
+
+      {data.warnings?.length > 0 && (
+        <section className="card p-5">
+          <p className="eyebrow">Early warnings</p>
+          <h2 className="mt-1 font-display text-2xl">Loans that need a call</h2>
+          <ul className="mt-4 space-y-3">
+            {data.warnings.map((item) => (
+              <li key={item.loanId} className={`rounded-2xl border p-4 ${item.level === 'high' ? 'border-rose-200 bg-rose-50' : 'border-amber-200 bg-amber-50'}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Link className="font-semibold" to={`/loans/${item.loanId}`}>{item.reference} · {item.borrowerName}</Link>
+                  <span className="text-xs font-semibold uppercase tracking-wider">{item.level}</span>
+                </div>
+                <ul className="mt-2 list-disc pl-5 text-sm text-stone-700">
+                  {item.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+                </ul>
+                <p className="mt-2 text-sm font-medium">{item.action}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {data.portfolio && (

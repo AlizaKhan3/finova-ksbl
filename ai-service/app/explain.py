@@ -68,13 +68,30 @@ def template(assessment: dict, source: str = "template", note: str = "") -> dict
     lender = (
         f"FINOVA scored this application {score} ({band} risk). "
         f"The model estimates a {probability:.0%} chance of satisfactory repayment "
-        f"and recommends {recommendation}. "
+        f"The score model recommends {assessment.get('modelRecommendation') or recommendation}. "
+        f"After affordability and evidence, the desk recommendation is {recommendation}. "
         f"Largest factors: {factor_sentence}. "
         f"This is decision support for the loan officer. Branch policy and the interview still decide the loan. "
         f"The model was trained on synthetic data and does not use gender, religion, or CNIC."
     )
+    afford = assessment.get("affordability") or {}
+    if afford.get("headline"):
+        lender += f" {afford['headline']}. Affordability policy: {afford.get('recommendation')}."
+    expansion = assessment.get("expansion") or {}
+    if expansion.get("headline"):
+        lender += f" Expansion: {expansion['headline']}"
+    confidence = assessment.get("dataConfidence") or {}
+    if confidence:
+        unverified = ", ".join(confidence.get("unverified") or []) or "none"
+        lender += (
+            f" Data confidence is {confidence.get('percent')}% "
+            f"(verified evidence behind the model weight). Unverified: {unverified}."
+        )
 
-    if recommendation == "Approve":
+    if recommendation == "Further verification required":
+        borrower_next = "Some of the figures are still only what you told us. A loan officer needs to check those before deciding."
+        urdu_next = "کچھ اعداد ابھی صرف آپ کے بتائے ہوئے ہیں۔ فیصلے سے پہلے لون آفیسر ان کی تصدیق کرے گا۔"
+    elif recommendation == "Approve":
         borrower_next = "The figures you shared support a loan. A loan officer will confirm the decision with you."
         urdu_next = "آپ کے بتائے ہوئے اعداد قرض کے حق میں ہیں۔ حتمی فیصلہ لون آفیسر آپ کے ساتھ کرے گا۔"
     elif recommendation == "Decline":

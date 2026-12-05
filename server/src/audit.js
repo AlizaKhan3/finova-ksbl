@@ -49,6 +49,25 @@ export function submittedPayload(app) {
     tenureMonths: asInt(app.tenureMonths),
     city: app.city || '',
     purpose: app.purpose || '',
+    monthlyRevenue: round2(app.monthlyRevenue ?? app.monthlyIncome),
+    businessExpenses: round2(app.businessExpenses ?? 0),
+    householdExpenses: round2(app.householdExpenses ?? 0),
+    existingMonthlyInstallments: round2(app.existingMonthlyInstallments ?? 0),
+  };
+}
+
+export function evidencePayload(app, field) {
+  const row = app.evidence?.[field] || {};
+  return {
+    event: 'evidence_verified',
+    applicationId: idOf(app),
+    reference: app.reference,
+    field,
+    status: row.status || 'self_declared',
+    source: row.source || '',
+    note: (row.note || '').trim(),
+    verifiedAt: row.verifiedAt ? new Date(row.verifiedAt).toISOString() : '',
+    officerId: row.officerId ? String(row.officerId) : '',
   };
 }
 
@@ -196,10 +215,12 @@ export async function recordAudit({ eventType, entityType, entityId, application
 }
 
 async function rebuildPayload(event) {
-  if (event.eventType === 'application_submitted' || event.eventType === 'application_approved' || event.eventType === 'application_rejected') {
+  if (event.eventType === 'application_submitted' || event.eventType === 'application_approved' || event.eventType === 'application_rejected' || event.eventType === 'evidence_verified') {
     const app = await Application.findById(event.applicationId || event.entityId);
     if (!app) return null;
-    return event.eventType === 'application_submitted' ? submittedPayload(app) : decisionPayload(app);
+    if (event.eventType === 'application_submitted') return submittedPayload(app);
+    if (event.eventType === 'evidence_verified') return evidencePayload(app, event.payload?.field);
+    return decisionPayload(app);
   }
   const loan = await Loan.findById(event.loanId || event.entityId);
   if (!loan) return null;

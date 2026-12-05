@@ -36,19 +36,34 @@ export async function seed({ force = false } = {}) {
   if (!ready) console.warn('Scoring service is offline. Seeded applications will use the points fallback.');
 
   const borrowerPassword = await bcrypt.hash('Borrower@123', 10);
-  const [ayesha, imran, fatima, usman, hina, zainab, officer] = await User.create([
+  const [ayesha, imran, fatima, usman, hina, zainab, tariq, officer] = await User.create([
     { name: 'Ayesha Khan', email: 'borrower@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0300-1112233', city: 'Karachi' },
     { name: 'Imran Ali', email: 'imran@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0301-2223344', city: 'Lahore' },
     { name: 'Fatima Bibi', email: 'fatima@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0302-3334455', city: 'Peshawar' },
     { name: 'Usman Raza', email: 'usman@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0303-4445566', city: 'Faisalabad' },
     { name: 'Hina Shah', email: 'hina@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0304-5556677', city: 'Multan' },
     { name: 'Zainab Gul', email: 'zainab@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0305-6667788', city: 'Quetta' },
+    { name: 'Tariq Mehmood', email: 'tariq@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0306-7778899', city: 'Rawalpindi' },
     { name: 'Bilal Hussain', email: 'officer@finova.pk', passwordHash: await bcrypt.hash('Officer@123', 10), role: 'loan_officer', phone: '0321-7778899', city: 'Lahore' },
     { name: 'Sana Qureshi', email: 'admin@finova.pk', passwordHash: await bcrypt.hash('Admin@123', 10), role: 'admin', phone: '0333-8889900', city: 'Karachi' },
   ]);
 
+  const verified = (source) => ({ status: 'verified', source });
+  const allVerified = {
+    monthlyRevenue: verified('bank_statement'),
+    businessExpenses: verified('bank_statement'),
+    householdExpenses: verified('bank_statement'),
+    existingMonthlyInstallments: verified('bank_statement'),
+    mobileWalletTransactions: verified('mobile_wallet'),
+    mobileWalletVolume: verified('mobile_wallet'),
+    utilityOnTimeRate: verified('utility_bills'),
+    existingDebt: verified('bank_statement'),
+    pastRepaymentScore: verified('bank_statement'),
+    businessAgeMonths: verified('supplier_invoices'),
+  };
   const file = (user, fields, submittedAt) => submitApplication(user, {
     ...fields,
+    evidence: fields.evidence || allVerified,
     applicantName: user.name,
     phone: user.phone,
     city: user.city,
@@ -141,6 +156,7 @@ export async function seed({ force = false } = {}) {
     decidedAt: at(2026, 8, 1),
   });
   await payInstallment(zainabApp.loan, 1, officer, 0);
+  await Loan.updateOne({ _id: zainabApp.loan }, { $set: { reportedMonthlyRevenue: 22000 } });
 
   const fatimaApp = await file(fatima, {
     businessType: 'food',
@@ -191,6 +207,48 @@ export async function seed({ force = false } = {}) {
     decidedAt: at(2026, 12, 4),
   }));
 
+  await file(tariq, {
+    businessType: 'retail',
+    businessAgeMonths: 96,
+    monthlyIncome: 300000,
+    monthlyRevenue: 300000,
+    businessExpenses: 190000,
+    householdExpenses: 30000,
+    existingMonthlyInstallments: 8000,
+    incomeStability: 72,
+    monthlyExpenses: 220000,
+    mobileWalletTransactions: 45,
+    mobileWalletVolume: 280000,
+    utilityOnTimeRate: 88,
+    existingDebt: 40000,
+    pastRepaymentScore: 70,
+    dependents: 3,
+    loanAmount: 500000,
+    tenureMonths: 24,
+    purpose: 'Open a small restaurant beside the chips shop, using the shop cash flow we already have.',
+    cnic: '37405-1000007-1',
+    auditGender: 'man',
+    evidence: {
+      monthlyRevenue: { status: 'self_declared', source: 'self_declared' },
+      businessExpenses: { status: 'self_declared', source: 'self_declared' },
+      householdExpenses: { status: 'self_declared', source: 'self_declared' },
+      existingMonthlyInstallments: { status: 'self_declared', source: 'self_declared' },
+      mobileWalletTransactions: { status: 'verified', source: 'mobile_wallet' },
+      mobileWalletVolume: { status: 'verified', source: 'mobile_wallet' },
+      utilityOnTimeRate: { status: 'verified', source: 'utility_bills' },
+      existingDebt: { status: 'self_declared', source: 'self_declared' },
+      pastRepaymentScore: { status: 'self_declared', source: 'self_declared' },
+      businessAgeMonths: { status: 'verified', source: 'supplier_invoices' },
+    },
+    expansion: {
+      projectedMonthlyRevenue: 180000,
+      rent: 25000,
+      salaries: 40000,
+      utilities: 12000,
+      setupCost: 500000,
+    },
+  }, at(2026, 12, 4));
+
   await file(imran, {
     businessType: 'transport',
     businessAgeMonths: 18,
@@ -212,6 +270,7 @@ export async function seed({ force = false } = {}) {
 
   console.log('Demo users');
   console.log('  borrower@finova.pk  Borrower@123   Ayesha Khan');
+  console.log('  tariq@finova.pk     Borrower@123   Tariq Mehmood, chips shop');
   console.log('  officer@finova.pk   Officer@123    Bilal Hussain');
   console.log('  admin@finova.pk     Admin@123      Sana Qureshi');
   return { seeded: true };

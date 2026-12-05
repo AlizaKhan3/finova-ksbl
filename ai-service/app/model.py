@@ -17,7 +17,9 @@ from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-MODEL_VERSION = "finova-lr-1"
+from app.affordability import affordability_report
+
+MODEL_VERSION = "finova-lr-2"
 MODEL_PATH = Path(__file__).resolve().parents[1] / "model" / "credit_model.joblib"
 
 BUSINESS_PRIOR = {
@@ -46,6 +48,7 @@ FEATURES = [
     ("loan_to_income", "Loan size vs income"),
     ("tenure_months", "Requested tenure"),
     ("business_prior", "Business type"),
+    ("dscr", "DSCR"),
 ]
 
 _BUNDLE = None
@@ -59,6 +62,7 @@ def featurize(raw: dict) -> tuple[np.ndarray, list[dict]]:
     volume = max(float(raw.get("mobileWalletVolume") or 0), 0.0)
     business = str(raw.get("businessType") or "other").lower()
     prior = BUSINESS_PRIOR.get(business, 0.0)
+    afford = affordability_report(raw)
 
     derived = {
         "monthly_income": income,
@@ -74,6 +78,7 @@ def featurize(raw: dict) -> tuple[np.ndarray, list[dict]]:
         "loan_to_income": loan / income,
         "tenure_months": float(raw.get("tenureMonths") or 0),
         "business_prior": prior,
+        "dscr": afford["dscrForModel"],
     }
     displays = {
         "monthly_income": _pkr(income),
@@ -89,6 +94,7 @@ def featurize(raw: dict) -> tuple[np.ndarray, list[dict]]:
         "loan_to_income": f"{derived['loan_to_income']:.1f}× monthly income",
         "tenure_months": f"{derived['tenure_months']:.0f} months",
         "business_prior": business.replace("_", " "),
+        "dscr": f"{afford['dscr']:.2f}" if afford["dscr"] is not None else "n/a",
     }
     vector = np.array([[derived[key] for key, _ in FEATURES]], dtype=float)
     meta = [
@@ -131,6 +137,13 @@ def _train() -> dict:
     tenure = rng.choice([3, 6, 9, 12, 18, 24], n).astype(float)
     types = np.array(list(BUSINESS_PRIOR))
     prior = np.array([BUSINESS_PRIOR[t] for t in rng.choice(types, n)])
+    business_exp = income * rng.uniform(0.3, 0.7, n)
+    household_exp = income * rng.uniform(0.08, 0.25, n)
+    existing_pay = income * rng.uniform(0.0, 0.12, n)
+    monthly_rate = 0.24 / 12
+    growth = (1 + monthly_rate) ** tenure
+    installment = (lti * income) * monthly_rate * growth / (growth - 1)
+    dscr = np.clip((income - business_exp - household_exp) / np.maximum(existing_pay + installment, 1), 0, 4)
     x = np.column_stack(
         [
             income,
@@ -146,13 +159,14 @@ def _train() -> dict:
             lti,
             tenure,
             prior,
+            dscr,
         ]
     )
     means = x.mean(axis=0)
     stds = x.std(axis=0) + 1e-6
     z = (x - means) / stds
     weights = np.array(
-        [0.32, 0.48, -0.62, 0.22, 0.18, 0.42, -0.55, 0.58, -0.18, 0.24, -0.46, -0.08, -0.28]
+        [0.32, 0.48, -0.62, 0.22, 0.18, 0.42, -0.55, 0.58, -0.18, 0.24, -0.46, -0.08, -0.28, 0.55]
     )
     logit = z @ weights + 0.35 + rng.normal(0, 0.45, n)
     probability = 1 / (1 + np.exp(-logit))

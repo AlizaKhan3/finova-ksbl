@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { businessLabel, pkr, prettyDate } from '../lib/format';
 import { Banner, Factors, Pill, ScoreRing } from '../components/Visuals';
 import PathToApproval from '../components/PathToApproval';
+import { AffordabilityCard, EvidencePanel, ExpansionCard } from '../components/BankFigures';
 
 export default function ApplicationDetail() {
   const { id } = useParams();
@@ -94,8 +95,14 @@ export default function ApplicationDetail() {
             Estimated chance of satisfactory repayment: {ai.probabilityGood != null ? `${Math.round(ai.probabilityGood * 100)}%` : '—'}.
             Higher scores are safer. A loan officer makes the final decision. Gender, religion, ethnicity, and city are not model inputs.
           </p>
+          {ai.dataConfidence && (
+            <p className="mt-2 text-sm font-semibold">
+              Data confidence {ai.dataConfidence.percent}%
+              {ai.dataConfidence.sufficient ? '' : ' · further verification required'}
+            </p>
+          )}
           <p className="mt-2 text-xs text-stone-500">
-            Model {ai.modelVersion || '—'} · explanation {explanation.source || '—'}
+            Model {ai.modelVersion || '—'} · model recommendation {ai.modelRecommendation || ai.recommendation} · explanation {explanation.source || '—'}
             {explanation.provider ? ` · ${explanation.provider}` : ''}
             {explanation.note ? ` · ${explanation.note}` : ''}
           </p>
@@ -119,6 +126,14 @@ export default function ApplicationDetail() {
           <p className="mt-3 text-sm leading-relaxed">{explanation.lender}</p>
         </article>
       </section>
+
+      <AffordabilityCard affordability={ai.affordability} />
+      <ExpansionCard expansion={ai.expansion} />
+      <EvidencePanel
+        application={app}
+        staff={staff}
+        onUpdated={(data) => setBundle((current) => ({ ...current, application: data.application, audits: data.audits || current.audits }))}
+      />
 
       <PathToApproval path={ai.pathToApproval} />
 

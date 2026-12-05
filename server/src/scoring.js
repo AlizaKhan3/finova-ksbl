@@ -60,6 +60,10 @@ export async function assess(input, options = {}) {
       modelVersion: data.modelVersion,
       explanation: data.explanation,
       pathToApproval: data.pathToApproval || null,
+      affordability: data.affordability || null,
+      expansion: data.expansion || null,
+      dataConfidence: data.dataConfidence || null,
+      modelRecommendation: data.modelRecommendation || data.recommendation,
       scorer: 'ai-service',
     };
   } catch (error) {

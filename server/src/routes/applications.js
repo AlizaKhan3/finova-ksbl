@@ -3,7 +3,7 @@ import { Application, AuditEvent, Loan } from '../models.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 import { idOf } from '../money.js';
-import { decideApplication, submitApplication } from '../workflow.js';
+import { decideApplication, submitApplication, verifyEvidence, EVIDENCE_SOURCES } from '../workflow.js';
 import { assess } from '../scoring.js';
 import { BUSINESS_TYPES, TENURES } from '../constants.js';
 
@@ -68,6 +68,19 @@ router.post('/:id/rescore', requireRole('loan_officer', 'admin'), wrap(async (re
   await app.save();
   const application = await populate(Application.findById(app.id));
   res.json({ application });
+}));
+
+router.get('/meta/evidence-sources', wrap(async (_req, res) => {
+  res.json({ sources: EVIDENCE_SOURCES.filter((source) => source !== 'self_declared') });
+}));
+
+router.post('/:id/evidence', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+  const app = await Application.findById(req.params.id);
+  if (!app) throw httpError(404, 'Application not found.');
+  await verifyEvidence(app, req.user, req.body || {});
+  const application = await populate(Application.findById(app.id));
+  const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');
+  res.json({ application, audits });
 }));
 
 router.post('/:id/decision', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {

@@ -37,6 +37,7 @@ Roles are `borrower`, `loan_officer`, and `admin`. Public registration always cr
 | Role | Email | Password | Person |
 | --- | --- | --- | --- |
 | Borrower | `borrower@finova.pk` | `Borrower@123` | Ayesha Khan, tailoring, Karachi |
+| Borrower | `tariq@finova.pk` | `Borrower@123` | Tariq Mehmood, chips shop, Rawalpindi |
 | Loan officer | `officer@finova.pk` | `Officer@123` | Bilal Hussain, Lahore |
 | Admin | `admin@finova.pk` | `Admin@123` | Sana Qureshi |
 
@@ -63,6 +64,17 @@ CNICs in the seed are fictional. `auditGender` is stored for the admin fairness 
 4. Sign out. **Enter as loan officer.** Open Imran Ali, FIN-1006. The path says paying utility bills on time for 3 more months moves him about **651 → 716**, from Medium to Low. That pair of numbers is a second call to the model.
 5. **Audit trail.** On his submitted row, **Tamper test**, then **Verify**. Or from the repo: `npm run demo:tamper --prefix server -- FIN-1006`. Open `/verify`, paste `FIN-1006`, and the public page is red, with the stored hash and the recomputed hash. **Restore record**, or `npm run demo:tamper --prefix server -- FIN-1006 --restore`, and it is intact again. The page does not show his name or income. Those fields are not in the chain memo.
 6. Optional: **Enter as admin**, open **Fairness**. The same file scored with a gender label attached does not move (gap 0). The officer still decides.
+
+## Bank desk demo
+
+Sign in as **officer@finova.pk** / `Officer@123` and open **Tariq Mehmood** (`tariq@finova.pk` / `Borrower@123` if you want his view). He runs a chips shop: revenue Rs 300,000, expenses Rs 220,000, asking Rs 500,000 to open a small restaurant.
+
+The page calculates, it does not paste these sentences:
+
+- **DSCR.** Cash flow before debt is Rs 80,000. The proposed EMI at 24% over 24 months is about Rs 26,436, so DSCR is about **2.32** and the comfortable line (1.5) affords about **Rs 45,333 a month**.
+- **Data confidence.** Wallet and utility bills are marked verified. Revenue and expenses are self-declared, so confidence is about **22%** and the desk recommendation is **Further verification required** even though the model score is low-risk. Mark revenue verified via bank statement. Confidence rises, and a new evidence anchor appears under Anchors. Verify it: intact.
+- **Expansion.** A 40% haircut on the restaurant projection leaves a surplus, break-even in about **16 months**. Blended DSCR keeps 75% of the weight on the chips shop’s proven cash flow (about **1.97**).
+- **Early warnings.** The officer desk lists Zainab (several overdue installments) and Ayesha (one overdue). The reasons and the suggested call use the days past due from the schedule.
 
 ## Run it locally
 
@@ -158,6 +170,12 @@ If the URI has no database path (`mongodb+srv://user:pass@cluster.mongodb.net/?r
 | `OPENAI_API_KEY` | empty | Used only when `LLM_PROVIDER=openai` |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible base URL, no trailing path beyond `/v1` |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Model name sent to that base URL |
+| `DSCR_HIGH_RISK` | `1.2` | DSCR below this is high risk |
+| `DSCR_COMFORTABLE` | `1.5` | DSCR above this is comfortable. Between the two is review |
+| `AFFORDABILITY_RATE` | `24` | Annual rate used to quote an EMI before the officer sets one |
+| `EXPANSION_HAIRCUT` | `0.4` | Share removed from projected expansion revenue |
+| `EXPANSION_PROVEN_WEIGHT` | `0.75` | Share of blended cash flow taken from proven takings |
+| `CONFIDENCE_MIN` | `60` | Data confidence below this becomes “Further verification required” |
 
 A failed model call falls back to the same template. The response field `explanation.source` is `llm`, `template`, or `template_fallback`.
 

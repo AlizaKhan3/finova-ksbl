@@ -14,6 +14,7 @@ import auditRoutes from './routes/audit.js';
 import whatIfRoutes from './routes/whatif.js';
 import fairnessRoutes from './routes/fairness.js';
 import publicRoutes from './routes/public.js';
+import warningRoutes from './routes/warnings.js';
 
 const app = express();
 app.use(cors());
@@ -50,6 +51,7 @@ app.use('/api/fairness', fairnessRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/loans', loanRoutes);
 app.use('/api/portfolio', portfolioRoutes);
+app.use('/api/warnings', warningRoutes);
 app.use('/api/audit', auditRoutes);
 
 app.use('/api', (_req, res) => {
