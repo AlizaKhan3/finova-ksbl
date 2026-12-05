@@ -55,6 +55,16 @@ export function submittedPayload(app) {
   };
 }
 
+export function walletLinkedPayload(app) {
+  const link = app.walletLink || {};
+  return {
+    event: 'wallet_linked',
+    applicationId: idOf(app),
+    provider: link.provider || '',
+    walletHmac: link.hmac || '',
+  };
+}
+
 export function evidencePayload(app, field) {
   const row = app.evidence?.[field] || {};
   return {
@@ -233,6 +243,11 @@ async function rebuildPayload(event) {
     const mod = await import('./approvals.js');
     if (event.eventType === 'approval_proposed') return mod.approvalProposedPayload(approval);
     return mod.approvalDecidedPayload(approval, event.eventType);
+  }
+  if (event.eventType === 'wallet_linked') {
+    const app = await Application.findById(event.applicationId || event.entityId);
+    if (!app) return null;
+    return walletLinkedPayload(app);
   }
   if (event.eventType === 'application_submitted' || event.eventType === 'application_approved' || event.eventType === 'application_rejected' || event.eventType === 'evidence_verified') {
     const app = await Application.findById(event.applicationId || event.entityId);

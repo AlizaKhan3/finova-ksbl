@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { businessLabel, pkr, prettyDate } from '../lib/format';
@@ -7,9 +7,11 @@ import { Banner, Factors, Pill, ScoreNote, ScoreRing } from '../components/Visua
 import PathToApproval from '../components/PathToApproval';
 import { AffordabilityCard, EvidencePanel, ExpansionCard } from '../components/BankFigures';
 import DocumentsPanel from '../components/DocumentsPanel';
+import { WalletLinkPanel } from '../components/WalletLink';
 
 export default function ApplicationDetail() {
   const { id } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const [bundle, setBundle] = useState(null);
   const [error, setError] = useState('');
@@ -87,6 +89,7 @@ export default function ApplicationDetail() {
         <Pill value={app.status} />
       </div>
       {error && <Banner tone="error">{error}</Banner>}
+      {location.state?.walletError && <Banner tone="error">{location.state.walletError}</Banner>}
 
       <section className="card grid gap-6 p-5 md:grid-cols-[auto_1fr]">
         <ScoreRing score={ai.score} band={ai.riskBand} />
@@ -263,6 +266,12 @@ export default function ApplicationDetail() {
           )}
         </section>
       )}
+
+      <WalletLinkPanel
+        applicationId={app._id}
+        walletLink={app.walletLink}
+        onLinked={(data) => setBundle((current) => ({ ...current, application: data.application, audits: data.audits || current.audits }))}
+      />
 
       <DocumentsPanel applicationId={app._id} staff={staff} />
 

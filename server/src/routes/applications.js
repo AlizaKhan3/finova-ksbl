@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 import { idOf } from '../money.js';
 import { decideApplication, submitApplication, verifyEvidence, EVIDENCE_SOURCES } from '../workflow.js';
+import { linkWallet } from '../wallet.js';
 import { flags, isStaff, proposeDecision } from '../approvals.js';
 import { creditView } from '../creditView.js';
 import { assess } from '../scoring.js';
@@ -59,6 +60,19 @@ router.get('/:id', wrap(async (req, res) => {
   const loan = application.loan ? await Loan.findById(application.loan) : null;
   const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');
   res.json({ application, loan, audits });
+}));
+
+router.post('/:id/wallet-link', wrap(async (req, res) => {
+  const app = await Application.findById(req.params.id);
+  if (!app) throw httpError(404, 'Application not found.');
+  if (!canSee(req.user, app)) throw httpError(403, 'You cannot link a wallet on this file.');
+  await linkWallet(app, req.user, {
+    provider: req.body?.provider,
+    walletNumber: req.body?.walletNumber,
+  });
+  const application = await populate(Application.findById(app.id));
+  const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');
+  res.status(201).json({ application, audits, label: 'Simulated wallet link (demo)' });
 }));
 
 router.post('/:id/rescore', requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {

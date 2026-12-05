@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { BUSINESS_OPTIONS, TENURES, estimateEmi, pkr } from '../lib/format';
 import { Banner } from '../components/Visuals';
+import { WalletLinkFields } from '../components/WalletLink';
 
 const EMPTY = {
   businessType: 'tailoring',
@@ -30,6 +31,8 @@ export default function Apply() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [walletProvider, setWalletProvider] = useState('');
+  const [walletNumber, setWalletNumber] = useState('');
 
   function set(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -58,8 +61,25 @@ export default function Apply() {
         tenureMonths: Number(form.tenureMonths),
       };
       if (!consent) throw new Error('consentAt is required before scoring.');
+      const linking = Boolean(walletProvider || walletNumber.trim());
+      if (linking && (!walletProvider || !walletNumber.trim())) {
+        throw new Error('Choose a wallet provider and enter the wallet number, or leave both blank.');
+      }
       const data = await api('/api/applications', { method: 'POST', body: { ...body, consentAt: new Date().toISOString() } });
-      navigate(`/applications/${data.application._id}`);
+      const id = data.application._id;
+      let walletError = '';
+      if (linking) {
+        try {
+          await api(`/api/applications/${id}/wallet-link`, {
+            method: 'POST',
+            body: { provider: walletProvider, walletNumber },
+          });
+        } catch (err) {
+          walletError = err.message;
+        }
+        setWalletNumber('');
+      }
+      navigate(`/applications/${id}`, walletError ? { state: { walletError } } : undefined);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -131,6 +151,13 @@ export default function Apply() {
           <NumberField label="Utility bills on time (%)" hint="Share of recent electricity or gas bills paid by the due date." value={form.utilityOnTimeRate} onChange={(value) => set('utilityOnTimeRate', value)} />
         </div>
       </section>
+
+      <WalletLinkFields
+        provider={walletProvider}
+        number={walletNumber}
+        onProvider={setWalletProvider}
+        onNumber={setWalletNumber}
+      />
 
       <section className="card space-y-4 p-5">
         <h2 className="font-display text-2xl">The request</h2>

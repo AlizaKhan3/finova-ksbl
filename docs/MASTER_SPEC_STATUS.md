@@ -16,7 +16,7 @@ Mapped from Aliza’s master technical specification onto `main` after `fdfd333`
 | 10 Credit logic | Partial | Existing DSCR (real installments and household costs) kept. Spec names are env aliases. Triangulation and pillars are display-only. Spec confidence weights are shown beside the existing gate. Below 60% still means further verification. |
 | 11 Workflows | Partial | Flag off matches the old one-step decision. Flag on: officer proposes, checker executes. |
 | 12 Alerts | Roadmap | Early warnings and acknowledge already exist from the previous build. The spec’s info/warning/critical table was not rebuilt. |
-| 13 Ledger | Roadmap | Not built. |
+| 13 Ledger | Roadmap | Not built. A simulated wallet link (demo) stores provider, masked last four, and an HMAC, then rescores. No real wallet API and no money movement. |
 | 14 Fairness | Built | Unchanged. Document outcomes by group not built. |
 | 15 Screens | Partial | Approvals queue and detail, document upload on the file, manager sign-in. Dedicated document-review screen and security page are thin or absent. |
 | 16 API | Partial | Approval and document routes exist. `PATCH /api/auth/me` and `/extract-document` do not. |

@@ -60,6 +60,7 @@ const applicationSchema = new mongoose.Schema(
     consentAt: Date,
     evidence: { type: mongoose.Schema.Types.Mixed, default: {} },
     expansion: { type: mongoose.Schema.Types.Mixed, default: null },
+    walletLink: { type: mongoose.Schema.Types.Mixed, default: null },
     status: {
       type: String,
       enum: ['submitted', 'under_review', 'pending_approval', 'approved', 'rejected', 'disbursed', 'on_hold', 'returned_for_correction'],
