@@ -133,10 +133,12 @@ export default function ApplicationDetail() {
             {urdu ? explanation.borrowerUrdu : explanation.borrower}
           </p>
         </article>
-        <article className="card p-5">
-          <h2 className="section-title">For the loan officer</h2>
-          <p className="mt-3 text-sm leading-relaxed">{explanation.lender}</p>
-        </article>
+        {staff && (
+          <article className="card p-5">
+            <h2 className="section-title">For the loan officer</h2>
+            <p className="mt-3 text-sm leading-relaxed">{explanation.lender}</p>
+          </article>
+        )}
       </section>
 
       <AffordabilityCard affordability={ai.affordability} />

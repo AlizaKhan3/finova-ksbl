@@ -115,7 +115,8 @@ def policy_for(dscr: float | None) -> tuple[str, str]:
         return "review", "Review"
     high, comfort = thresholds()
     if dscr < high:
-        return "high_risk", "Decline"
+        # Low DSCR is about the loan, not the person: flag it and route to a human, never auto-decline.
+        return "high_risk", "Review"
     if dscr <= comfort:
         return "review", "Review"
     return "comfortable", "Approve"
@@ -142,6 +143,11 @@ def affordability_report(raw: dict) -> dict:
         "maxAffordableEmi": max_emi,
         "maxAffordableLoan": max_loan,
         "headline": headline,
+        "flag": "DSCR_HIGH_RISK" if band == "high_risk" else None,
+        "suggestion": (
+            f"DSCR is below {high}. Consider a smaller loan (up to Rs {max_loan:,.0f} at this tenure) or a longer tenure."
+            if band == "high_risk" else None
+        ),
         "dscrForModel": 0.0 if dscr is None else float(min(4.0, max(0.0, dscr))),
     }
 

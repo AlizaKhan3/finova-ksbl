@@ -33,8 +33,13 @@ export function AffordabilityCard({ affordability }) {
       <h2 className="mt-1 section-title font-extrabold">{affordability.headline}</h2>
       <p className="mt-2 text-sm text-ink-muted">
         Policy: under {affordability.highRiskBelow} is high risk, {affordability.highRiskBelow}–{affordability.comfortableAbove} is review, above {affordability.comfortableAbove} is comfortable.
-        This file is <span className="font-semibold">{affordability.recommendation}</span> on affordability.
+        This file is <span className="font-semibold">{affordability.recommendation}</span> on affordability. Low DSCR never auto-rejects; a person decides.
       </p>
+      {affordability.suggestion && (
+        <p className="mt-3 rounded-xl border border-bad/20 bg-white px-4 py-3 text-sm font-medium text-bad-ink">
+          <span className="font-mono text-[11px] uppercase tracking-wider">DSCR high risk · </span>{affordability.suggestion}
+        </p>
+      )}
       <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
         <Item label="Cash flow before debt" value={pkr(affordability.operatingCashFlow)} />
         <Item label="After existing installments" value={pkr(affordability.netCashFlow)} />

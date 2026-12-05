@@ -53,7 +53,8 @@ export function affordabilityFromInput(raw = {}) {
   let recommendation = 'Review';
   if (dscr != null && dscr < highRiskBelow) {
     band = 'high_risk';
-    recommendation = 'Decline';
+    // Low DSCR flags the loan for review; it never auto-declines. A human decides.
+    recommendation = 'Review';
   } else if (dscr != null && dscr > comfortableAbove) {
     band = 'comfortable';
     recommendation = 'Approve';
@@ -62,6 +63,8 @@ export function affordabilityFromInput(raw = {}) {
     dscr,
     band,
     recommendation,
+    flag: band === 'high_risk' ? 'DSCR_HIGH_RISK' : null,
+    suggestion: band === 'high_risk' ? `DSCR is below ${highRiskBelow}. Consider a smaller loan or a longer tenure.` : null,
     highRiskBelow,
     comfortableAbove,
     operatingCashFlow: Math.round(available * 100) / 100,
