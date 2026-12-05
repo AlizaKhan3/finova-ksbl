@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FINOVA — pitch</title>
+  <style>
+    :root {
+      --ink: #1a2e24;
+      --forest: #1b4332;
+      --moss: #2d6a4f;
+      --gold: #c4a15a;
+      --cream: #f6f1e7;
+      --paper: #fbf8f1;
+      --clay: #8c3a32;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--ink); color: var(--cream); font-family: "Segoe UI", system-ui, sans-serif; }
+    .deck { height: 100%; }
+    .slide {
+      display: none;
+      height: 100%;
+      padding: 56px 72px 72px;
+      position: relative;
+      overflow: hidden;
+    }
+    .slide.on { display: flex; flex-direction: column; }
+    .kicker { letter-spacing: 0.22em; text-transform: uppercase; font-size: 12px; color: var(--gold); font-weight: 700; }
+    h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 650; letter-spacing: -0.03em; font-size: 64px; line-height: 0.98; margin: 12px 0 0; max-width: 16ch; }
+    h2 { font-family: Georgia, serif; font-size: 40px; margin: 8px 0 0; letter-spacing: -0.03em; }
+    p { font-size: 20px; line-height: 1.45; max-width: 62ch; }
+    .lead { font-size: 24px; max-width: 40ch; }
+    .row { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 36px; align-items: center; min-height: 0; flex: 1; }
+    .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+    .card { background: rgba(255,255,255,0.06); border: 1px solid rgba(196,161,90,0.35); border-radius: 18px; padding: 18px 18px 16px; }
+    .card strong { display: block; font-size: 18px; margin-bottom: 6px; }
+    .card span { display: block; color: rgba(246,241,231,0.78); font-size: 15px; line-height: 1.4; }
+    .shot { width: 100%; height: 420px; object-fit: cover; object-position: top left; border-radius: 16px; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 30px 60px -36px rgba(0,0,0,0.7); }
+    .nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+    .num { background: var(--cream); color: var(--ink); border-radius: 18px; padding: 20px; }
+    .num b { display: block; font-family: Georgia, serif; font-size: 36px; }
+    .num em { font-style: normal; color: #5c5346; font-size: 14px; }
+    .arch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 32px; }
+    .arch div { border-radius: 16px; padding: 16px; background: rgba(255,255,255,0.06); min-height: 140px; }
+    .arch b { display: block; color: var(--gold); margin-bottom: 8px; }
+    .foot { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between; color: rgba(246,241,231,0.55); font-size: 13px; }
+    .paper { background: var(--paper); color: var(--ink); }
+    .paper .kicker { color: #8a6a24; }
+    .paper .card { background: white; border-color: #e4dccb; }
+    .paper .card span { color: #4a453c; }
+    ul { margin: 16px 0 0; padding: 0; list-style: none; }
+    li { font-size: 20px; padding: 8px 0 8px 22px; position: relative; }
+    li:before { content: ""; position: absolute; left: 0; top: 18px; width: 8px; height: 8px; border-radius: 99px; background: var(--gold); }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <section class="slide on">
+      <div class="kicker">FINOVA</div>
+      <h1>Tariq sells chips. He wants a restaurant.</h1>
+      <p class="lead">Rs 500,000. A lender that only sees a score will either ghost him or say yes with no file a donor can check.</p>
+      <div class="foot"><span>Arrow keys</span><span id="count">1 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">The problem</div>
+      <h2>Two bad desks.</h2>
+      <div class="cols">
+        <div class="card"><strong>Black-box lenders</strong><span>Tasdeeq and wallet apps return a number. No factors, no path, no way to show the decision was not edited later.</span></div>
+        <div class="card"><strong>Small MFIs</strong><span>The book lives in a spreadsheet anyone can change. PAR is a guess. The reason for the loan is a conversation.</span></div>
+        <div class="card"><strong>Core-banking software</strong><span>Open-source cores already do products, groups, and SMS reminders. They still do not explain the score.</span></div>
+      </div>
+      <div class="foot"><span>Pakistan microfinance, the branch that is not a bank</span><span>2 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">The product</div>
+      <h2>Three pillars, then the bank layer.</h2>
+      <div class="cols">
+        <div class="card"><strong>Score you can read</strong><span>300–900 logistic regression. Factors in English and Urdu. The model never sees gender, city, or CNIC.</span></div>
+        <div class="card"><strong>A path, not a verdict</strong><span>What-if sliders and a path card re-score the same model. Scores support a decision. They do not make one.</span></div>
+        <div class="card"><strong>A hash, not a person</strong><span>SHA-256 of canonical JSON. Solana memo when a wallet is funded. Local anchor until then. Public /verify.</span></div>
+      </div>
+      <div class="cols">
+        <div class="card"><strong>DSCR</strong><span>Cash flow before debt, over every loan payment. Comfortable line 1.5.</span></div>
+        <div class="card"><strong>Data confidence</strong><span>Share of the score that sits on verified evidence. Under 60 percent, the desk asks for more.</span></div>
+        <div class="card"><strong>Expansion and warnings</strong><span>40 percent haircut on a new shop. PAR30 and early warnings after disbursement.</span></div>
+      </div>
+      <div class="foot"><span></span><span>3 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Architecture</div>
+      <h2>Three services. One decision file.</h2>
+      <div class="arch">
+        <div><b>Client</b>React, Vite, installable PWA. Borrower bottom tabs. Officer desk.</div>
+        <div><b>API</b>Express, MongoDB, JWT. Consent, override reason, rate-limited sign-in.</div>
+        <div><b>Scorer</b>FastAPI logistic regression. Template if Gemini has no key. Points fallback if the service is down.</div>
+        <div><b>Anchor</b>Memo FINOVA|v1|event|id|hash. Mock until faucet.solana.com funds the wallet.</div>
+      </div>
+      <p>Protected attributes stop at the door of the model, the prompt, and the memo.</p>
+      <div class="foot"><span>docker compose up</span><span>4 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Live demo, three minutes</div>
+      <div class="row">
+        <div>
+          <h2>Ayesha, then Imran, then Tariq.</h2>
+          <ul>
+            <li>Borrower: FIN-1002, Urdu, what-if, nothing saved.</li>
+            <li>Officer: FIN-1006 approve, disburse, installment on time.</li>
+            <li>Verify, tamper, restore. Then /verify with no login.</li>
+            <li>FIN-1007 needs an override reason. Admin sees PAR30 and gap 0.</li>
+          </ul>
+        </div>
+        <img class="shot" src="shots/landing.png" alt="FINOVA landing page" />
+      </div>
+      <div class="foot"><span>docs/demo-script.md</span><span>5 / 8</span></div>
+    </section>
+
+    <section class="slide paper">
+      <div class="kicker">Why this is different</div>
+      <h2>They run the book. We explain the file.</h2>
+      <div class="row">
+        <div>
+          <ul>
+            <li>Wallet lenders and Tasdeeq do not give a path or a public hash.</li>
+            <li>Fineract-style cores, chit software, and chama apps already remind people and track groups. See docs/prior-art.md.</li>
+            <li>None of them rescore a move before showing it, or refuse to approve “further verification” without a written override.</li>
+            <li>Borrow later: loan products, group lending, SMS reminders. Do not pretend those replace a reason.</li>
+          </ul>
+        </div>
+        <img class="shot" src="shots/imran.png" alt="Imran Ali score and path" />
+      </div>
+      <div class="foot"><span></span><span>6 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">From the seeded book</div>
+      <h2>Numbers the model actually returned.</h2>
+      <div class="nums">
+        <div class="num"><b>696 → 818</b><em>FIN-1006 Imran. Medium, Review, waiting. First path card.</em></div>
+        <div class="num"><b>DSCR 2.32</b><em>FIN-1007 Tariq. Confidence 21.8%. Break-even 16.1 months.</em></div>
+        <div class="num"><b>Gap 0</b><em>Same file, woman or man label. The score does not move. Ayesha is about 894, Low.</em></div>
+      </div>
+      <img class="shot" src="shots/tariq.png" alt="Tariq DSCR card" style="height: 240px; margin-top: 22px;" />
+      <div class="foot"><span>Model finova-lr-2, synthetic training data</span><span>7 / 8</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Ask</div>
+      <h2>One MFI pilot. Then the data they already have.</h2>
+      <div class="cols">
+        <div class="card"><strong>Pilot</strong><span>A branch uses FINOVA beside the spreadsheet for a month. Officers keep the decision.</span></div>
+        <div class="card"><strong>Next</strong><span>Consented JazzCash and Easypaisa history, eCIB where the borrower allows it, Urdu voice and SMS.</span></div>
+        <div class="card"><strong>Not this round</strong><span>Group lending products and reminder campaigns. The prior art already covers the operations. We cover the reason.</span></div>
+      </div>
+      <p>Portfolio, PAR30, and the fairness panel are on the admin desk today.</p>
+      <img class="shot" src="shots/portfolio.png" alt="Portfolio and PAR30" style="height: 220px; margin-top: 8px;" />
+      <div class="foot"><span>Scores support a decision. They do not make one.</span><span>8 / 8</span></div>
+    </section>
+  </div>
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    let index = 0;
+    function show(next) {
+      index = (next + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('on', i === index));
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+        event.preventDefault();
+        show(index + 1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        show(index - 1);
+      }
+    });
+  </script>
+</body>
+</html>
