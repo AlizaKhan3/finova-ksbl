@@ -31,17 +31,17 @@ export default function PublicVerify() {
   const tampered = data?.status === 'tampered';
 
   return (
-    <div className="min-h-screen bg-[#f7f6f3]">
+    <div className="min-h-screen bg-[#fafaf9]">
       <header className="px-4 pt-4">
-        <div className="mx-auto flex max-w-3xl items-center justify-between rounded-full border border-[#e6e2da] bg-white px-4 py-2">
+        <div className="mx-auto flex max-w-3xl items-center justify-between rounded-full border border-[#ebebe8] bg-white px-4 py-2">
           <Link to="/" className="text-sm font-extrabold tracking-tight">FINOVA</Link>
-          <Link className="text-sm font-semibold text-stone-500" to="/login">Sign in</Link>
+          <Link className="text-sm font-semibold text-ink-muted" to="/login">Sign in</Link>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-4 py-12">
         <p className="eyebrow">Auditor / donor</p>
         <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight md:text-5xl">Check a record. See a hash, not a person.</h1>
-        <p className="mt-4 text-sm leading-relaxed text-stone-600">
+        <p className="mt-4 text-sm leading-relaxed text-ink-muted">
           Paste a loan reference such as FIN-1002, or a Solana transaction signature. This page recomputes the SHA-256 from the live database and compares it with the anchor. The name, CNIC, phone, and income are not in the memo and are not shown here.
         </p>
         <form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={submit}>

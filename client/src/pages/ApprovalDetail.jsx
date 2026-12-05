@@ -22,7 +22,7 @@ export default function ApprovalDetail() {
   }, [id]);
 
   if (error && !data) return <Banner tone="error">{error}</Banner>;
-  if (!data) return <p className="text-sm text-stone-500">Loading the approval…</p>;
+  if (!data) return <p className="text-sm text-ink-muted">Loading the approval…</p>;
   const { approval, application } = data;
   const makerId = approval.makerId?._id || approval.makerId;
   const own = String(makerId) === String(user?.id);
@@ -54,16 +54,16 @@ export default function ApprovalDetail() {
       {error && <Banner tone="error">{error}</Banner>}
       {application && (
         <section className="card p-5">
-          <h2 className="font-display text-2xl">{application.reference}</h2>
-          <p className="mt-1 text-sm text-stone-600">Score {application.ai?.score} · {application.ai?.riskBand} · {application.ai?.recommendation}</p>
+          <h2 className="section-title">{application.reference}</h2>
+          <p className="mt-1 text-sm text-ink-muted">Score {application.ai?.score} · {application.ai?.riskBand} · {application.ai?.recommendation}</p>
           <Factors factors={application.ai?.factors} />
-          <Link className="mt-3 inline-block text-sm text-forest underline" to={`/applications/${application._id}`}>Open the file</Link>
+          <Link className="mt-3 inline-block text-sm link" to={`/applications/${application._id}`}>Open the file</Link>
         </section>
       )}
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Maker note</h2>
+        <h2 className="section-title">Maker note</h2>
         <p className="mt-2 text-sm">{approval.makerNote || 'No note.'}</p>
-        <p className="mt-2 text-xs text-stone-500">Proposed by {approval.makerId?.name || 'the maker'}.</p>
+        <p className="mt-2 text-xs text-ink-muted">Proposed by {approval.makerId?.name || 'the maker'}.</p>
       </section>
       {open && (
         <section className="card space-y-3 p-5">

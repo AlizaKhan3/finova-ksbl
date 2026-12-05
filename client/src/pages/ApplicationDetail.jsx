@@ -53,7 +53,7 @@ export default function ApplicationDetail() {
   }, [bundle]);
 
   if (error) return <Banner tone="error">{error}</Banner>;
-  if (!bundle) return <p className="text-sm text-stone-500">Loading the application…</p>;
+  if (!bundle) return <p className="text-sm text-ink-muted">Loading the application…</p>;
 
   const { application: app, loan, audits } = bundle;
   const staff = user.role === 'loan_officer' || user.role === 'manager' || user.role === 'admin';
@@ -80,9 +80,9 @@ export default function ApplicationDetail() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="text-xs uppercase tracking-wider text-stone-500">{app.reference}</div>
-          <h1 className="font-display text-3xl md:text-4xl">{app.applicantName}</h1>
-          <p className="mt-1 text-sm text-stone-600">
+          <div className="text-xs uppercase tracking-wider text-ink-muted">{app.reference}</div>
+          <h1 className="page-title">{app.applicantName}</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {businessLabel(app.businessType)} · {app.city} · {pkr(app.loanAmount)} over {app.tenureMonths} months
           </p>
         </div>
@@ -90,6 +90,7 @@ export default function ApplicationDetail() {
       </div>
       {error && <Banner tone="error">{error}</Banner>}
       {location.state?.walletError && <Banner tone="error">{location.state.walletError}</Banner>}
+      {location.state?.docError && <Banner tone="error">Some documents did not upload: {location.state.docError} Upload them again in the Documents panel below.</Banner>}
 
       <section className="card grid gap-6 p-5 md:grid-cols-[auto_1fr]">
         <ScoreRing score={ai.score} band={ai.riskBand} />
@@ -98,7 +99,7 @@ export default function ApplicationDetail() {
             {ai.riskBand && <Pill value={ai.riskBand} />}
             <span className="text-sm font-medium">Recommendation: {ai.recommendation || '—'}</span>
           </div>
-          <p className="mt-2 text-sm text-stone-600">
+          <p className="mt-2 text-sm text-ink-muted">
             Estimated chance of satisfactory repayment: {ai.probabilityGood != null ? `${Math.round(ai.probabilityGood * 100)}%` : '—'}.
             Higher scores are safer. A loan officer makes the final decision. Gender, religion, ethnicity, and city are not model inputs.
           </p>
@@ -112,7 +113,7 @@ export default function ApplicationDetail() {
               {ai.dataConfidence.sufficient ? '' : ' · further verification required'}
             </p>
           )}
-          <p className="mt-2 text-xs text-stone-500">
+          <p className="mt-2 text-xs text-ink-muted">
             Model {ai.modelVersion || '—'} · model recommendation {ai.modelRecommendation || ai.recommendation} · explanation {explanation.source || '—'}
             {explanation.provider ? ` · ${explanation.provider}` : ''}
             {explanation.note ? ` · ${explanation.note}` : ''}
@@ -123,7 +124,7 @@ export default function ApplicationDetail() {
       <section className="grid gap-4 lg:grid-cols-2">
         <article className="card p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-2xl">{user.role === 'borrower' ? 'What this score means' : 'For the borrower'}</h2>
+            <h2 className="section-title">{user.role === 'borrower' ? 'What this score means' : 'For the borrower'}</h2>
             <button type="button" className="btn-ghost px-3 py-1.5" onClick={() => setUrdu((value) => !value)}>
               {urdu ? 'English' : 'اردو'}
             </button>
@@ -133,7 +134,7 @@ export default function ApplicationDetail() {
           </p>
         </article>
         <article className="card p-5">
-          <h2 className="font-display text-2xl">For the loan officer</h2>
+          <h2 className="section-title">For the loan officer</h2>
           <p className="mt-3 text-sm leading-relaxed">{explanation.lender}</p>
         </article>
       </section>
@@ -149,13 +150,13 @@ export default function ApplicationDetail() {
       <PathToApproval path={ai.pathToApproval} />
 
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Why the score moved</h2>
-        <p className="mt-1 text-sm text-stone-600">Each bar is that field’s share of the model’s explanation. Green supports repayment. Red raises risk.</p>
+        <h2 className="section-title">Why the score moved</h2>
+        <p className="mt-1 text-sm text-ink-muted">Each bar is that field’s share of the model’s explanation. Green supports repayment. Red raises risk.</p>
         <div className="mt-4"><Factors factors={ai.factors} /></div>
       </section>
 
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Figures on the file</h2>
+        <h2 className="section-title">Figures on the file</h2>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
           {[
             ['Loan amount', pkr(app.loanAmount)],
@@ -173,7 +174,7 @@ export default function ApplicationDetail() {
             ['Phone', app.phone],
           ].map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs uppercase tracking-wider text-stone-500">{label}</dt>
+              <dt className="text-xs uppercase tracking-wider text-ink-muted">{label}</dt>
               <dd className="mt-0.5">{value || '—'}</dd>
             </div>
           ))}
@@ -182,14 +183,14 @@ export default function ApplicationDetail() {
 
       {app.decision?.outcome && (
         <section className="card p-5">
-          <h2 className="font-display text-2xl">Decision</h2>
+          <h2 className="section-title">Decision</h2>
           <p className="mt-2 text-sm">
             {app.decision.outcome === 'approved' ? 'Approved' : 'Rejected'} on {prettyDate(app.decision.decidedAt)}
             {app.decision.officer?.name ? ` by ${app.decision.officer.name}` : ''}.
             {app.decision.annualInterestRate != null ? ` Rate ${app.decision.annualInterestRate}% APR.` : ''}
           </p>
-          {app.decision.notes && <p className="mt-2 text-sm leading-relaxed text-stone-700">{app.decision.notes}</p>}
-          {loan && <Link className="mt-3 inline-block text-sm text-forest underline" to={`/loans/${loan._id}`}>Open the repayment schedule</Link>}
+          {app.decision.notes && <p className="mt-2 text-sm leading-relaxed text-ink-muted">{app.decision.notes}</p>}
+          {loan && <Link className="mt-3 inline-block text-sm link" to={`/loans/${loan._id}`}>Open the repayment schedule</Link>}
         </section>
       )}
 
@@ -199,7 +200,7 @@ export default function ApplicationDetail() {
 
       {staff && (app.status === 'submitted' || app.status === 'under_review') && (
         <section className="card space-y-4 p-5">
-          <h2 className="font-display text-2xl">Officer decision</h2>
+          <h2 className="section-title">Officer decision</h2>
           <label className="block max-w-xs">
             <span className="label">Annual interest rate (%)</span>
             <input className="field" type="number" min="0" max="48" step="0.5" value={rate} onChange={(event) => setRate(event.target.value)} />
@@ -242,13 +243,13 @@ export default function ApplicationDetail() {
       {ai.pillars && (
         <section className="card p-5">
           <p className="eyebrow">Pillars</p>
-          <h2 className="mt-1 font-display text-2xl">How the file reads, beside the model</h2>
-          <p className="mt-2 text-sm text-stone-600">Display only. The 300–900 score is still the model. {ai.triangulation?.note}</p>
+          <h2 className="mt-1 section-title">How the file reads, beside the model</h2>
+          <p className="mt-2 text-sm text-ink-muted">Display only. The 300–900 score is still the model. {ai.triangulation?.note}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {ai.pillars.map((pillar) => (
-              <div key={pillar.name} className="rounded-2xl border border-[#e6e2da] px-3 py-3">
-                <div className="text-xs uppercase tracking-wider text-stone-500">{pillar.name} · {pillar.weight}%</div>
-                <div className="font-display text-2xl">{pillar.score}</div>
+              <div key={pillar.name} className="rounded-2xl border border-[#ebebe8] px-3 py-3">
+                <div className="text-xs uppercase tracking-wider text-ink-muted">{pillar.name} · {pillar.weight}%</div>
+                <div className="section-title">{pillar.score}</div>
               </div>
             ))}
           </div>
@@ -260,7 +261,7 @@ export default function ApplicationDetail() {
             </p>
           )}
           {ai.confidenceBreakdown && (
-            <p className="mt-2 text-sm text-stone-600">
+            <p className="mt-2 text-sm text-ink-muted">
               Spec-weight confidence {ai.confidenceBreakdown.percent}% ({ai.confidenceBreakdown.band}). {ai.confidenceBreakdown.note}
             </p>
           )}
@@ -276,13 +277,13 @@ export default function ApplicationDetail() {
       <DocumentsPanel applicationId={app._id} staff={staff} />
 
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Anchors</h2>
-        <p className="mt-1 text-sm text-stone-600">Verify rebuilds the hash from the live record and compares it with what was stored.</p>
+        <h2 className="section-title">Anchors</h2>
+        <p className="mt-1 text-sm text-ink-muted">Verify rebuilds the hash from the live record and compares it with what was stored.</p>
         <ul className="mt-4 space-y-3">
           {(audits || []).map((event) => (
             <AuditRow key={event._id} event={event} staff={staff} onDone={() => load().catch((err) => setError(err.message))} />
           ))}
-          {(audits || []).length === 0 && <li className="text-sm text-stone-500">No anchors yet.</li>}
+          {(audits || []).length === 0 && <li className="text-sm text-ink-muted">No anchors yet.</li>}
         </ul>
       </section>
     </div>
@@ -309,15 +310,15 @@ function AuditRow({ event, staff, onDone }) {
   }
 
   return (
-    <li className="rounded-xl border border-sand px-3 py-3">
+    <li className="rounded-xl border border-line px-3 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{event.eventType.replaceAll('_', ' ')}</span>
         <Pill value={event.mode}>{event.mode === 'solana' ? 'Solana devnet' : 'Local anchor'}</Pill>
         {result && <Pill value={result.status}>{result.status}</Pill>}
       </div>
-      <p className="mt-1 break-all font-mono text-[11px] text-stone-500">{event.hash}</p>
+      <p className="mt-1 break-all font-mono text-[11px] text-ink-muted">{event.hash}</p>
       {result && <p className="mt-2 text-sm">{result.summary}</p>}
-      {result?.explorerUrl && <a className="mt-1 inline-block text-sm text-forest underline" href={result.explorerUrl} target="_blank" rel="noreferrer">Open on Solana explorer</a>}
+      {result?.explorerUrl && <a className="mt-1 inline-block text-sm link" href={result.explorerUrl} target="_blank" rel="noreferrer">Open on Solana explorer</a>}
       {error && <p className="mt-2 text-sm text-clay">{error}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <button className="btn-ghost px-3 py-1.5" type="button" disabled={busy} onClick={() => run('verify')}>Verify</button>

@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { pkr } from '../lib/format';
 import { Banner } from '../components/Visuals';
 
-const COLORS = { Low: '#2d6a4f', Medium: '#a67c2d', High: '#8c3a32' };
+const COLORS = { Low: '#12a150', Medium: '#e0a800', High: '#dc2626' };
 
 export default function Portfolio() {
   const [data, setData] = useState(null);
@@ -13,19 +13,19 @@ export default function Portfolio() {
     api('/api/portfolio').then(setData).catch((err) => setError(err.message));
   }, []);
   if (error) return <Banner tone="error">{error}</Banner>;
-  if (!data) return <p className="text-sm text-stone-500">Loading the portfolio…</p>;
+  if (!data) return <p className="text-sm text-ink-muted">Loading the portfolio…</p>;
   const rate = data.totals.repaymentRate == null ? 'No installment due yet' : `${Math.round(data.totals.repaymentRate * 100)}% of due installments collected`;
   const performance = [
-    { name: 'On time', count: data.performance.onTime, fill: '#2d6a4f' },
-    { name: 'Late', count: data.performance.late, fill: '#a67c2d' },
-    { name: 'Overdue', count: data.performance.overdue, fill: '#8c3a32' },
+    { name: 'On time', count: data.performance.onTime, fill: '#12a150' },
+    { name: 'Late', count: data.performance.late, fill: '#e0a800' },
+    { name: 'Overdue', count: data.performance.overdue, fill: '#dc2626' },
     { name: 'Upcoming', count: data.performance.pending, fill: '#a8a29e' },
   ];
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl">Portfolio</h1>
-        <p className="mt-1 max-w-2xl text-sm text-stone-600">
+        <h1 className="page-title">Portfolio</h1>
+        <p className="mt-1 max-w-2xl text-sm text-ink-muted">
           Outstanding is remaining principal. The repayment rate uses installments that are already due.
           {data.model ? ` Scoring model ${data.model.version}, holdout AUC ${data.model.metrics?.holdoutAuc} on synthetic labels.` : ' Scoring service is offline, so new files use the points fallback.'}
         </p>
@@ -39,11 +39,11 @@ export default function Portfolio() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-5">
-          <h2 className="font-display text-2xl">Risk distribution</h2>
+          <h2 className="section-title">Risk distribution</h2>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.risk}>
-                <CartesianGrid stroke="#e4dccb" vertical={false} />
+                <CartesianGrid stroke="#ebebe8" vertical={false} />
                 <XAxis dataKey="band" tick={{ fontSize: 12 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip />
@@ -55,11 +55,11 @@ export default function Portfolio() {
           </div>
         </section>
         <section className="card p-5">
-          <h2 className="font-display text-2xl">Installment performance</h2>
+          <h2 className="section-title">Installment performance</h2>
           <div className="mt-4 h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={performance}>
-                <CartesianGrid stroke="#e4dccb" vertical={false} />
+                <CartesianGrid stroke="#ebebe8" vertical={false} />
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip />
@@ -72,8 +72,8 @@ export default function Portfolio() {
         </section>
       </div>
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Disbursed by month</h2>
-        {data.monthly.length === 0 ? <p className="mt-3 text-sm text-stone-500">No disbursements yet.</p> : (
+        <h2 className="section-title">Disbursed by month</h2>
+        {data.monthly.length === 0 ? <p className="mt-3 text-sm text-ink-muted">No disbursements yet.</p> : (
           <ul className="mt-4 space-y-2 text-sm">
             {data.monthly.map((row) => (
               <li key={row.month} className="flex items-center justify-between gap-3">
@@ -91,9 +91,9 @@ export default function Portfolio() {
 function Stat({ label, value, detail }) {
   return (
     <div className="card px-4 py-4">
-      <div className="text-xs uppercase tracking-wider text-stone-500">{label}</div>
+      <div className="text-xs uppercase tracking-wider text-ink-muted">{label}</div>
       <div className="mt-1 font-display text-3xl">{value}</div>
-      {detail && <div className="mt-1 text-xs text-stone-500">{detail}</div>}
+      {detail && <div className="mt-1 text-xs text-ink-muted">{detail}</div>}
     </div>
   );
 }

@@ -20,8 +20,8 @@ export default function Approvals() {
     <div className="space-y-5">
       <div>
         <p className="eyebrow">Maker-checker</p>
-        <h1 className="mt-1 font-display text-3xl md:text-4xl">Approvals</h1>
-        <p className="mt-2 max-w-2xl text-sm text-stone-600">A maker recommends. A different person above the tier approves. Nothing here moves money.</p>
+        <h1 className="mt-1 page-title">Approvals</h1>
+        <p className="mt-2 max-w-2xl text-sm text-ink-muted">A maker recommends. A different person above the tier approves. Nothing here moves money.</p>
       </div>
       <div className="flex gap-2">
         {[['awaiting', 'Awaiting me'], ['mine', 'Mine'], ['all', 'All']].map(([id, label]) => (
@@ -29,8 +29,8 @@ export default function Approvals() {
         ))}
       </div>
       {error && <Banner tone="error">{error}</Banner>}
-      {!rows && !error && <p className="text-sm text-stone-500">Loading approvals…</p>}
-      {rows && rows.length === 0 && <p className="text-sm text-stone-500">Nothing in this view.</p>}
+      {!rows && !error && <p className="text-sm text-ink-muted">Loading approvals…</p>}
+      {rows && rows.length === 0 && <p className="text-sm text-ink-muted">Nothing in this view.</p>}
       <div className="space-y-3">
         {(rows || []).map((row) => (
           <Link key={row._id} to={`/approvals/${row._id}`} className="card block p-4">
@@ -38,7 +38,7 @@ export default function Approvals() {
               <span className="font-medium">{String(row.action || '').replaceAll('_', ' ')}</span>
               <Pill value={row.status} />
             </div>
-            <p className="mt-1 text-sm text-stone-600">
+            <p className="mt-1 text-sm text-ink-muted">
               {pkr(row.amount)} · tier {row.tierRequired} · {row.makerId?.name || 'maker'} · {prettyDate(row.proposedAt)}
             </p>
           </Link>

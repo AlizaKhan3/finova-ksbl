@@ -17,18 +17,18 @@ export default function AuditPage() {
   }, []);
 
   if (error) return <Banner tone="error">{error}</Banner>;
-  if (!events) return <p className="text-sm text-stone-500">Loading the audit trail…</p>;
+  if (!events) return <p className="text-sm text-ink-muted">Loading the audit trail…</p>;
   const solana = health?.solana;
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl">Audit trail</h1>
-        <p className="mt-3 max-w-2xl rounded-2xl border border-[#e6e2da] bg-white px-4 py-3 text-sm leading-relaxed text-stone-700">
+        <h1 className="page-title">Audit trail</h1>
+        <p className="mt-3 max-w-2xl rounded-2xl border border-[#ebebe8] bg-white px-4 py-3 text-sm leading-relaxed text-ink-muted">
           Only the SHA-256 hash is anchored. The Solana memo does not contain a name, CNIC, phone, or income. Donors can check a reference at the public verifier without an account.
-          {' '}<Link className="font-semibold text-forest underline" to="/verify">Open auditor verify</Link>
+          {' '}<Link className="font-semibold link" to="/verify">Open auditor verify</Link>
         </p>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-600">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
           Each event stores a SHA-256 hash of a canonical JSON record. Verify recomputes that hash from the live database.
           {solana?.mode === 'devnet'
             ? ` New events are written as Solana devnet memos from ${solana.address}.`
@@ -57,11 +57,11 @@ export default function AuditPage() {
             }
           }}
         >{busy ? 'Re-anchoring…' : 'Re-anchor mock events'}</button>
-        {note && <p className="mt-2 text-sm text-stone-600">{note}</p>}
+        {note && <p className="mt-2 text-sm text-ink-muted">{note}</p>}
       </div>
       <div className="space-y-3">
         {events.map((event) => <EventCard key={event._id} event={event} />)}
-        {events.length === 0 && <p className="text-sm text-stone-500">No events yet.</p>}
+        {events.length === 0 && <p className="text-sm text-ink-muted">No events yet.</p>}
       </div>
     </div>
   );
@@ -91,17 +91,17 @@ function EventCard({ event }) {
         <h2 className="text-sm font-medium">{event.eventType.replaceAll('_', ' ')}</h2>
         <Pill value={event.mode}>{event.mode === 'solana' ? 'Solana devnet' : 'Local anchor'}</Pill>
         {result && <Pill value={result.status}>{result.status}</Pill>}
-        <span className="text-xs text-stone-500">{prettyDate(event.createdAt)}{event.actor?.name ? ` · ${event.actor.name}` : ''}</span>
+        <span className="text-xs text-ink-muted">{prettyDate(event.createdAt)}{event.actor?.name ? ` · ${event.actor.name}` : ''}</span>
       </div>
-      <p className="mt-2 break-all font-mono text-[11px] text-stone-500">{event.hash}</p>
+      <p className="mt-2 break-all font-mono text-[11px] text-ink-muted">{event.hash}</p>
       {event.applicationId && (
-        <Link className="mt-2 inline-block text-sm text-forest underline" to={`/applications/${event.applicationId}`}>Open application</Link>
+        <Link className="mt-2 inline-block text-sm link" to={`/applications/${event.applicationId}`}>Open application</Link>
       )}
       {result && <p className="mt-2 text-sm leading-relaxed">{result.summary}</p>}
       {result?.explorerUrl && (
-        <a className="mt-1 inline-block text-sm text-forest underline" href={result.explorerUrl} target="_blank" rel="noreferrer">View memo on Solana explorer</a>
+        <a className="mt-1 inline-block text-sm link" href={result.explorerUrl} target="_blank" rel="noreferrer">View memo on Solana explorer</a>
       )}
-      {event.chainError && event.mode === 'mock' && <p className="mt-1 text-xs text-stone-500">{event.chainError}</p>}
+      {event.chainError && event.mode === 'mock' && <p className="mt-1 text-xs text-ink-muted">{event.chainError}</p>}
       {error && <p className="mt-2 text-sm text-clay">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn-ghost px-3 py-1.5" type="button" disabled={busy} onClick={() => run('verify')}>Verify</button>

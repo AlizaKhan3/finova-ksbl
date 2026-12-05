@@ -9,7 +9,7 @@ export default function Fairness() {
     api('/api/fairness').then(setData).catch((err) => setError(err.message));
   }, []);
   if (error) return <Banner tone="error">{error}</Banner>;
-  if (!data) return <p className="text-sm text-stone-500">Building the fairness report…</p>;
+  if (!data) return <p className="text-sm text-ink-muted">Building the fairness report…</p>;
   const paired = data.model?.pairedCheck;
   const cohort = data.model?.syntheticCohort;
   return (
@@ -23,10 +23,10 @@ export default function Fairness() {
         <p className="mt-3 text-sm leading-relaxed text-cream/75">Gender is stored on the application for this report only. It is not sent to the scoring model.</p>
       </section>
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Not in the model</h2>
+        <h2 className="section-title">Not in the model</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {(data.model?.excludedFromModel || []).map((item) => (
-            <span key={item} className="rounded-full border border-[#e6e2da] px-3 py-1 text-xs font-semibold">{item}</span>
+            <span key={item} className="rounded-full border border-[#ebebe8] px-3 py-1 text-xs font-semibold">{item}</span>
           ))}
         </div>
         {paired && (
@@ -36,19 +36,19 @@ export default function Fairness() {
             <Tile label="Gap" value={paired.gap} />
           </div>
         )}
-        {paired && <p className="mt-3 text-sm text-stone-600">{paired.note}</p>}
+        {paired && <p className="mt-3 text-sm text-ink-muted">{paired.note}</p>}
       </section>
       {cohort && (
         <section className="card p-5">
-          <h2 className="font-display text-2xl">Synthetic cohort, gender assigned at random</h2>
-          <p className="mt-1 text-sm text-stone-600">{cohort.assignment} {cohort.definition}</p>
+          <h2 className="section-title">Synthetic cohort, gender assigned at random</h2>
+          <p className="mt-1 text-sm text-ink-muted">{cohort.assignment} {cohort.definition}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Tile label="Average-score disparity" value={cohort.averageScoreDisparityRatio} />
             <Tile label="Low-risk-rate disparity" value={cohort.lowRiskRateDisparityRatio} />
           </div>
           <div className="mt-4 overflow-x-auto text-sm">
             <table className="min-w-full text-left">
-              <thead className="text-xs uppercase tracking-wider text-stone-500">
+              <thead className="text-xs uppercase tracking-wider text-ink-muted">
                 <tr>
                   <th className="py-2 pr-3">Gender</th>
                   <th className="py-2 pr-3">Files</th>
@@ -58,7 +58,7 @@ export default function Fairness() {
               </thead>
               <tbody>
                 {cohort.groups.map((row) => (
-                  <tr key={row.gender} className="border-t border-[#e6e2da]">
+                  <tr key={row.gender} className="border-t border-[#ebebe8]">
                     <td className="py-2 pr-3 capitalize">{row.gender}</td>
                     <td className="py-2 pr-3">{row.count}</td>
                     <td className="py-2 pr-3">{row.averageScore}</td>
@@ -71,15 +71,15 @@ export default function Fairness() {
         </section>
       )}
       <section className="card p-5">
-        <h2 className="font-display text-2xl">This demo book</h2>
-        <p className="mt-1 text-sm text-stone-600">{data.book.definition}</p>
+        <h2 className="section-title">This demo book</h2>
+        <p className="mt-1 text-sm text-ink-muted">{data.book.definition}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Tile label="Approval disparity" value={data.book.approvalDisparityRatio ?? '—'} />
           <Tile label="Average-score disparity" value={data.book.averageScoreDisparityRatio ?? '—'} />
         </div>
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-stone-500">
+            <thead className="text-xs uppercase tracking-wider text-ink-muted">
               <tr>
                 <th className="py-2 pr-3">Gender (audit only)</th>
                 <th className="py-2 pr-3">Files</th>
@@ -90,7 +90,7 @@ export default function Fairness() {
             </thead>
             <tbody>
               {data.book.groups.map((group) => (
-                <tr key={group.gender} className="border-t border-[#e6e2da]">
+                <tr key={group.gender} className="border-t border-[#ebebe8]">
                   <td className="py-2 pr-3 capitalize">{group.gender}</td>
                   <td className="py-2 pr-3">{group.count}</td>
                   <td className="py-2 pr-3">{group.decided}</td>
@@ -101,12 +101,12 @@ export default function Fairness() {
             </tbody>
           </table>
         </div>
-        <ul className="mt-4 divide-y divide-[#e6e2da] text-sm">
+        <ul className="mt-4 divide-y divide-[#ebebe8] text-sm">
           {data.book.files.map((file) => (
             <li key={file.reference} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>{file.reference} · {file.name}</span>
               <span className="flex items-center gap-2">
-                <span className="capitalize text-stone-500">{file.auditGender}</span>
+                <span className="capitalize text-ink-muted">{file.auditGender}</span>
                 <span className="tabular-nums">{file.score}</span>
                 {file.riskBand && <Pill value={file.riskBand} />}
               </span>
@@ -120,8 +120,8 @@ export default function Fairness() {
 
 function Tile({ label, value }) {
   return (
-    <div className="rounded-2xl border border-[#e6e2da] px-4 py-3">
-      <div className="text-xs uppercase tracking-wider text-stone-500">{label}</div>
+    <div className="rounded-2xl border border-[#ebebe8] px-4 py-3">
+      <div className="text-xs uppercase tracking-wider text-ink-muted">{label}</div>
       <div className="mt-1 font-display text-3xl font-extrabold">{value}</div>
     </div>
   );

@@ -109,15 +109,15 @@ export default function WhatIf() {
       <div>
         <p className="eyebrow">Live model</p>
         <h1 className="mt-1 font-display text-3xl font-extrabold md:text-4xl">What-if</h1>
-        <p className="mt-2 max-w-2xl text-sm text-stone-600">{note || 'Move a slider. FINOVA rescores with the logistic regression.'}</p>
+        <p className="mt-2 max-w-2xl text-sm text-ink-muted">{note || 'Move a slider. FINOVA rescores with the logistic regression.'}</p>
         {filed && (
           <button type="button" className="btn-ghost mt-3" onClick={() => setForm({ ...filed })}>Reset to filed values</button>
         )}
       </div>
       {error && <Banner tone="error">{error}</Banner>}
-      {!form && <p className="text-sm text-stone-500">Loading your figures…</p>}
+      {!form && <p className="text-sm text-ink-muted">Loading your figures…</p>}
       {form && result && (
-        <div className="sticky top-0 z-10 -mx-4 flex items-baseline justify-between border-b border-[#e6e2da] bg-[#f7f6f3]/95 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="sticky top-0 z-10 -mx-4 flex items-baseline justify-between border-b border-[#ebebe8] bg-[#fafaf9]/95 px-4 py-3 backdrop-blur lg:hidden">
           <span className="font-display text-4xl font-extrabold tracking-tight">{result.score}</span>
           <span className="text-sm font-semibold">{result.riskBand} risk · {filedScore == null ? '' : `${result.score - filedScore > 0 ? '+' : ''}${result.score - filedScore} vs filed`}</span>
         </div>
@@ -147,7 +147,7 @@ export default function WhatIf() {
                 <div>
                   <Pill value={result.riskBand} />
                   <p className="mt-2 text-sm font-semibold">Recommendation: {result.recommendation}</p>
-                  <p className="mt-1 text-xs text-stone-500">
+                  <p className="mt-1 text-xs text-ink-muted">
                     Not saved. {filedScore == null ? '' : `Diff from filed score: ${result.score - filedScore > 0 ? '+' : ''}${result.score - filedScore}.`}
                     Model {result.modelVersion}. Trained on synthetic data. Scores support a decision, they do not make one.
                   </p>
@@ -156,7 +156,7 @@ export default function WhatIf() {
               <div className="mt-4"><Factors factors={(result.factors || []).slice(0, 5)} /></div>
             </>
           ) : (
-            <p className="text-sm text-stone-500">Scoring…</p>
+            <p className="text-sm text-ink-muted">Scoring…</p>
           )}
         </section>
       </div>
@@ -175,10 +175,10 @@ function Slider({ label, min, max, step, value, suffix = '', onChange }) {
     <label className="block">
       <span className="flex items-baseline justify-between text-sm font-medium">
         <span>{label}</span>
-        <span className="tabular-nums text-stone-500">{Number(value).toLocaleString('en-PK')}{suffix}</span>
+        <span className="tabular-nums text-ink-muted">{Number(value).toLocaleString('en-PK')}{suffix}</span>
       </span>
       <input
-        className="mt-2 w-full accent-forest"
+        className="mt-2 w-full accent-ink"
         type="range"
         min={min}
         max={max}

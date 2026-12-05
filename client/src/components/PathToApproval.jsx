@@ -7,8 +7,8 @@ export default function PathToApproval({ path, urduFirst = false }) {
   if (!path) {
     return (
       <section className="card p-5">
-        <h2 className="font-display text-2xl">Path to approval</h2>
-        <p className="mt-2 text-sm text-stone-600">This file was scored before paths were stored. Open What-if to rescore the same indicators live.</p>
+        <h2 className="section-title">Path to approval</h2>
+        <p className="mt-2 text-sm text-ink-muted">This file was scored before paths were stored. Open What-if to rescore the same indicators live.</p>
       </section>
     );
   }
@@ -18,29 +18,29 @@ export default function PathToApproval({ path, urduFirst = false }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="eyebrow">Computed by rescoring</p>
-          <h2 className="mt-1 font-display text-2xl">Path to a stronger file</h2>
+          <h2 className="mt-1 section-title">Path to a stronger file</h2>
         </div>
         <button type="button" className="btn-ghost px-3 py-1.5" onClick={() => setUrdu((value) => !value)}>{urdu ? 'English' : 'اردو'}</button>
       </div>
       {urdu ? (
         <p className="mt-3 text-sm leading-relaxed" dir="rtl">{path.copy?.urdu}</p>
       ) : (
-        <p className="mt-3 text-sm text-stone-600">{moves.length ? 'Each card is the model scored again with only that change.' : path.headline}</p>
+        <p className="mt-3 text-sm text-ink-muted">{moves.length ? 'Each card is the model scored again with only that change.' : path.headline}</p>
       )}
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {moves.map((move) => (
-          <li key={move.id} className="rounded-2xl border border-[#e6e2da] p-4">
+          <li key={move.id} className="rounded-2xl border border-[#ebebe8] p-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold" dir={urdu ? 'rtl' : 'ltr'}>{urdu ? move.titleUrdu : move.title}</span>
               {move.crossesBand && <Pill value={move.toBand} />}
             </div>
-            <p className="mt-2 font-display text-2xl font-extrabold tracking-tight">{move.fromScore} → {move.toScore}</p>
-            <p className="text-xs text-stone-500">{move.fromBand === move.toBand ? `${move.toBand} risk` : `${move.fromBand} risk to ${move.toBand} risk`} · {move.assumption}</p>
+            <p className="mt-2 section-title font-extrabold tracking-tight">{move.fromScore} → {move.toScore}</p>
+            <p className="text-xs text-ink-muted">{move.fromBand === move.toBand ? `${move.toBand} risk` : `${move.fromBand} risk to ${move.toBand} risk`} · {move.assumption}</p>
           </li>
         ))}
-        {moves.length === 0 && <li className="text-sm text-stone-500">No small change moved this score.</li>}
+        {moves.length === 0 && <li className="text-sm text-ink-muted">No small change moved this score.</li>}
       </ul>
-      <Link className="mt-4 inline-block text-sm font-semibold text-forest underline" to="/what-if">Open the what-if sliders</Link>
+      <Link className="mt-4 inline-block text-sm font-semibold link" to="/what-if">Open the what-if sliders</Link>
     </section>
   );
 }
