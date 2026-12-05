@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import { BUSINESS_OPTIONS, TENURES, estimateEmi, pkr } from '../lib/format';
+import { Banner } from '../components/Visuals';
+
+const EMPTY = {
+  businessType: 'tailoring',
+  businessAgeMonths: 24,
+  monthlyIncome: 60000,
+  incomeStability: 70,
+  monthlyExpenses: 35000,
+  mobileWalletTransactions: 20,
+  mobileWalletVolume: 50000,
+  utilityOnTimeRate: 80,
+  existingDebt: 10000,
+  pastRepaymentScore: 70,
+  dependents: 2,
+  loanAmount: 80000,
+  tenureMonths: 12,
+  purpose: '',
+  cnic: '',
+};
+
+export default function Apply() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ ...EMPTY, phone: user.phone || '', city: user.city || '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function set(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  const emi = estimateEmi(Number(form.loanAmount), 24, Number(form.tenureMonths));
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const body = {
+        ...form,
+        businessAgeMonths: Number(form.businessAgeMonths),
+        monthlyIncome: Number(form.monthlyIncome),
+        incomeStability: Number(form.incomeStability),
+        monthlyExpenses: Number(form.monthlyExpenses),
+        mobileWalletTransactions: Number(form.mobileWalletTransactions),
+        mobileWalletVolume: Number(form.mobileWalletVolume),
+        utilityOnTimeRate: Number(form.utilityOnTimeRate),
+        existingDebt: Number(form.existingDebt),
+        pastRepaymentScore: Number(form.pastRepaymentScore),
+        dependents: Number(form.dependents),
+        loanAmount: Number(form.loanAmount),
+        tenureMonths: Number(form.tenureMonths),
+      };
+      const data = await api('/api/applications', { method: 'POST', body });
+      navigate(`/applications/${data.application._id}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="mx-auto max-w-3xl space-y-6" onSubmit={submit}>
+      <div>
+        <h1 className="font-display text-3xl md:text-4xl">New application</h1>
+        <p className="mt-2 text-sm leading-relaxed text-stone-600">
+          These are the figures the score actually uses: income, stability, bills, wallet activity, debt, and the size of the request. CNIC is stored for the branch file and is not a model input.
+        </p>
+      </div>
+      {error && <Banner tone="error">{error}</Banner>}
+
+      <section className="card space-y-4 p-5">
+        <h2 className="font-display text-2xl">The business</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label>
+            <span className="label">Phone</span>
+            <input className="field" value={form.phone} onChange={(event) => set('phone', event.target.value)} required />
+          </label>
+          <label>
+            <span className="label">City</span>
+            <input className="field" value={form.city} onChange={(event) => set('city', event.target.value)} required />
+          </label>
+          <label>
+            <span className="label">Business</span>
+            <select className="field" value={form.businessType} onChange={(event) => set('businessType', event.target.value)}>
+              {BUSINESS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <NumberField label="Months in business" hint="How long this activity has been earning." value={form.businessAgeMonths} onChange={(value) => set('businessAgeMonths', value)} />
+          <label className="sm:col-span-2">
+            <span className="label">CNIC</span>
+            <input className="field" placeholder="42101-1234567-1" value={form.cnic} onChange={(event) => set('cnic', event.target.value)} />
+            <span className="hint">Optional. Not sent to the scoring model.</span>
+          </label>
+        </div>
+      </section>
+
+      <section className="card space-y-4 p-5">
+        <h2 className="font-display text-2xl">Cash flow</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField label="Monthly income (PKR)" hint="Average take-home from the business, not a salary slip." value={form.monthlyIncome} onChange={(value) => set('monthlyIncome', value)} />
+          <NumberField label="Income stability (0–100)" hint="100 means the last few months looked alike." value={form.incomeStability} onChange={(value) => set('incomeStability', value)} />
+          <NumberField label="Monthly expenses (PKR)" hint="Household and business costs together." value={form.monthlyExpenses} onChange={(value) => set('monthlyExpenses', value)} />
+          <NumberField label="Dependents" value={form.dependents} onChange={(value) => set('dependents', value)} />
+          <NumberField label="Existing debt (PKR)" hint="What is still owed to shops, family, or other lenders." value={form.existingDebt} onChange={(value) => set('existingDebt', value)} />
+          <NumberField label="Past repayment (0–100)" hint="100 means earlier loans were paid as agreed. Use 50 if there is no history." value={form.pastRepaymentScore} onChange={(value) => set('pastRepaymentScore', value)} />
+        </div>
+      </section>
+
+      <section className="card space-y-4 p-5">
+        <h2 className="font-display text-2xl">Alternative data</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField label="Wallet transfers per month" hint="JazzCash, Easypaisa, or similar. Count, not a screenshot." value={form.mobileWalletTransactions} onChange={(value) => set('mobileWalletTransactions', value)} />
+          <NumberField label="Wallet volume per month (PKR)" value={form.mobileWalletVolume} onChange={(value) => set('mobileWalletVolume', value)} />
+          <NumberField label="Utility bills on time (%)" hint="Share of recent electricity or gas bills paid by the due date." value={form.utilityOnTimeRate} onChange={(value) => set('utilityOnTimeRate', value)} />
+        </div>
+      </section>
+
+      <section className="card space-y-4 p-5">
+        <h2 className="font-display text-2xl">The request</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField label="Loan amount (PKR)" value={form.loanAmount} onChange={(value) => set('loanAmount', value)} />
+          <label>
+            <span className="label">Tenure</span>
+            <select className="field" value={form.tenureMonths} onChange={(event) => set('tenureMonths', Number(event.target.value))}>
+              {TENURES.map((months) => <option key={months} value={months}>{months} months</option>)}
+            </select>
+          </label>
+          <label className="sm:col-span-2">
+            <span className="label">What will the money do?</span>
+            <textarea className="field min-h-24" value={form.purpose} onChange={(event) => set('purpose', event.target.value)} required />
+          </label>
+        </div>
+        <p className="text-sm text-stone-600">
+          Estimated installment at 24% APR, before the officer sets the rate: <span className="font-medium text-ink">{pkr(emi)}</span> a month.
+        </p>
+      </section>
+
+      <button className="btn-primary" disabled={busy} type="submit">
+        {busy ? 'Scoring the application…' : 'Submit and score'}
+      </button>
+    </form>
+  );
+}
+
+function NumberField({ label, hint, value, onChange }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <input className="field" type="number" min="0" value={value} onChange={(event) => onChange(event.target.value)} required />
+      {hint && <span className="hint">{hint}</span>}
+    </label>
+  );
+}

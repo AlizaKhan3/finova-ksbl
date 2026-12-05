@@ -1,0 +1,220 @@
+import './env.js';
+import bcrypt from 'bcryptjs';
+import { pathToFileURL } from 'url';
+import { Application, AuditEvent, Loan, User } from './models.js';
+import { connectDb, disconnectDb } from './db.js';
+import { waitForAi } from './scoring.js';
+import { decideApplication, recordPayment, submitApplication } from './workflow.js';
+
+function at(year, month, day) {
+  return new Date(Date.UTC(year, month - 1, day, 7, 0, 0));
+}
+
+async function payInstallment(loanId, number, officer, shiftDays = 0) {
+  const loan = await Loan.findById(loanId);
+  const installment = loan.installments.find((row) => row.number === number);
+  const paidAt = new Date(installment.dueDate);
+  paidAt.setUTCDate(paidAt.getUTCDate() + shiftDays);
+  await recordPayment(loan, {
+    installmentId: String(installment._id),
+    amount: installment.amountDue,
+    paidAt,
+  }, officer);
+}
+
+export async function seed({ force = false } = {}) {
+  if (!force && (await User.countDocuments()) > 0) return { seeded: false };
+  if (force) {
+    await Promise.all([
+      User.deleteMany({}),
+      Application.deleteMany({}),
+      Loan.deleteMany({}),
+      AuditEvent.deleteMany({}),
+    ]);
+  }
+  const ready = await waitForAi(15000);
+  if (!ready) console.warn('Scoring service is offline. Seeded applications will use the points fallback.');
+
+  const borrowerPassword = await bcrypt.hash('Borrower@123', 10);
+  const [ayesha, imran, fatima, usman, hina, zainab, officer] = await User.create([
+    { name: 'Ayesha Khan', email: 'borrower@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0300-1112233', city: 'Karachi' },
+    { name: 'Imran Ali', email: 'imran@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0301-2223344', city: 'Lahore' },
+    { name: 'Fatima Bibi', email: 'fatima@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0302-3334455', city: 'Peshawar' },
+    { name: 'Usman Raza', email: 'usman@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0303-4445566', city: 'Faisalabad' },
+    { name: 'Hina Shah', email: 'hina@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0304-5556677', city: 'Multan' },
+    { name: 'Zainab Gul', email: 'zainab@finova.pk', passwordHash: borrowerPassword, role: 'borrower', phone: '0305-6667788', city: 'Quetta' },
+    { name: 'Bilal Hussain', email: 'officer@finova.pk', passwordHash: await bcrypt.hash('Officer@123', 10), role: 'loan_officer', phone: '0321-7778899', city: 'Lahore' },
+    { name: 'Sana Qureshi', email: 'admin@finova.pk', passwordHash: await bcrypt.hash('Admin@123', 10), role: 'admin', phone: '0333-8889900', city: 'Karachi' },
+  ]);
+
+  const file = (user, fields, submittedAt) => submitApplication(user, {
+    ...fields,
+    applicantName: user.name,
+    phone: user.phone,
+    city: user.city,
+  }, { submittedAt });
+
+  const usmanApp = await file(usman, {
+    businessType: 'retail',
+    businessAgeMonths: 84,
+    monthlyIncome: 125000,
+    incomeStability: 92,
+    monthlyExpenses: 54000,
+    mobileWalletTransactions: 58,
+    mobileWalletVolume: 280000,
+    utilityOnTimeRate: 97,
+    existingDebt: 8000,
+    pastRepaymentScore: 95,
+    dependents: 1,
+    loanAmount: 150000,
+    tenureMonths: 12,
+    purpose: 'Refit the shop shelves and buy a Ramadan stock of staples.',
+    cnic: '33100-1000001-1',
+  }, at(2026, 6, 1));
+  await decideApplication(usmanApp, officer, {
+    outcome: 'approved',
+    notes: 'Shop books and wallet history match the visit. Disbursed the same day.',
+    annualInterestRate: 24,
+    disburseNow: true,
+    decidedAt: at(2026, 6, 1),
+  });
+  for (let number = 1; number <= 6; number += 1) {
+    await payInstallment(usmanApp.loan, number, officer, 0);
+  }
+
+  const ayeshaApp = await file(ayesha, {
+    businessType: 'tailoring',
+    businessAgeMonths: 48,
+    monthlyIncome: 72000,
+    incomeStability: 78,
+    monthlyExpenses: 39000,
+    mobileWalletTransactions: 34,
+    mobileWalletVolume: 95000,
+    utilityOnTimeRate: 90,
+    existingDebt: 12000,
+    pastRepaymentScore: 84,
+    dependents: 2,
+    loanAmount: 80000,
+    tenureMonths: 12,
+    purpose: 'Two more machines and a month of cloth for Eid orders.',
+    cnic: '42101-1000002-1',
+  }, at(2026, 9, 1));
+  await decideApplication(ayeshaApp, officer, {
+    outcome: 'approved',
+    notes: 'Orders on the phone matched the stated income. Disbursed after the visit.',
+    annualInterestRate: 24,
+    disburseNow: true,
+    decidedAt: at(2026, 9, 1),
+  });
+  await payInstallment(ayeshaApp.loan, 1, officer, -1);
+  await payInstallment(ayeshaApp.loan, 2, officer, 17);
+
+  const zainabApp = await file(zainab, {
+    businessType: 'agriculture',
+    businessAgeMonths: 20,
+    monthlyIncome: 38000,
+    incomeStability: 42,
+    monthlyExpenses: 29000,
+    mobileWalletTransactions: 6,
+    mobileWalletVolume: 14000,
+    utilityOnTimeRate: 58,
+    existingDebt: 22000,
+    pastRepaymentScore: 46,
+    dependents: 5,
+    loanAmount: 70000,
+    tenureMonths: 9,
+    purpose: 'Seed, fertiliser, and diesel for the orchard pump before harvest.',
+    cnic: '54400-1000003-1',
+  }, at(2026, 8, 1));
+  const zainabFresh = await Application.findById(zainabApp.id);
+  const seasonalNote = zainabFresh.ai?.recommendation === 'Approve'
+    ? 'Seasonal orchard income. Weekly visit scheduled through harvest.'
+    : 'Committee override: smaller seasonal loan, with a weekly visit from the Quetta officer. The score is a guide, not a veto.';
+  await decideApplication(zainabApp, officer, {
+    outcome: 'approved',
+    notes: seasonalNote,
+    annualInterestRate: 26,
+    disburseNow: true,
+    decidedAt: at(2026, 8, 1),
+  });
+  await payInstallment(zainabApp.loan, 1, officer, 0);
+
+  const fatimaApp = await file(fatima, {
+    businessType: 'food',
+    businessAgeMonths: 6,
+    monthlyIncome: 28000,
+    incomeStability: 35,
+    monthlyExpenses: 25000,
+    mobileWalletTransactions: 4,
+    mobileWalletVolume: 8000,
+    utilityOnTimeRate: 40,
+    existingDebt: 30000,
+    pastRepaymentScore: 30,
+    dependents: 4,
+    loanAmount: 160000,
+    tenureMonths: 18,
+    purpose: 'A larger tandoor and a rented stall near the university gate.',
+    cnic: '17301-1000004-1',
+  }, at(2026, 11, 10));
+  await decideApplication(fatimaApp, officer, {
+    outcome: 'rejected',
+    notes: 'The requested amount is large next to kitchen income, and utility payments are irregular. Invited to reapply for PKR 40,000 over 6 months.',
+    decidedAt: at(2026, 11, 12),
+  });
+
+  await file(hina, {
+    businessType: 'livestock',
+    businessAgeMonths: 36,
+    monthlyIncome: 54000,
+    incomeStability: 64,
+    monthlyExpenses: 31000,
+    mobileWalletTransactions: 12,
+    mobileWalletVolume: 36000,
+    utilityOnTimeRate: 76,
+    existingDebt: 10000,
+    pastRepaymentScore: 72,
+    dependents: 3,
+    loanAmount: 90000,
+    tenureMonths: 12,
+    purpose: 'Four goats and feed through the winter.',
+    cnic: '36302-1000005-1',
+  }, at(2026, 12, 2)).then((app) => decideApplication(app, officer, {
+    outcome: 'approved',
+    notes: 'Approved. Hold disbursement until the livestock officer visits on the next market day.',
+    annualInterestRate: 24,
+    disburseNow: false,
+    decidedAt: at(2026, 12, 4),
+  }));
+
+  await file(imran, {
+    businessType: 'transport',
+    businessAgeMonths: 18,
+    monthlyIncome: 52000,
+    incomeStability: 58,
+    monthlyExpenses: 34000,
+    mobileWalletTransactions: 20,
+    mobileWalletVolume: 48000,
+    utilityOnTimeRate: 71,
+    existingDebt: 18000,
+    pastRepaymentScore: 63,
+    dependents: 3,
+    loanAmount: 110000,
+    tenureMonths: 12,
+    purpose: 'Engine overhaul for the rickshaw before the wedding season.',
+    cnic: '35202-1000006-1',
+  }, at(2026, 12, 3));
+
+  console.log('Demo users');
+  console.log('  borrower@finova.pk  Borrower@123   Ayesha Khan');
+  console.log('  officer@finova.pk   Officer@123    Bilal Hussain');
+  console.log('  admin@finova.pk     Admin@123      Sana Qureshi');
+  return { seeded: true };
+}
+
+const isCli = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isCli) {
+  await connectDb({ allowMemory: false });
+  await seed({ force: process.argv.includes('--force') });
+  await disconnectDb();
+  console.log('Demo data reset.');
+}

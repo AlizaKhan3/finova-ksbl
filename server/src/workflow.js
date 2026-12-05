@@ -1,0 +1,245 @@
+import { Application, Loan } from './models.js';
+import { BUSINESS_TYPES, TENURES } from './constants.js';
+import { httpError } from './http.js';
+import { asInt, idOf, round2 } from './money.js';
+import { addMonths, buildSchedule, syncLoan } from './schedule.js';
+import { assess } from './scoring.js';
+import {
+  decisionPayload,
+  disbursementPayload,
+  recordAudit,
+  repaymentPayload,
+  submittedPayload,
+} from './audit.js';
+
+function actorId(user) {
+  return user.id || user._id;
+}
+
+export function cleanApplicationInput(body) {
+  const businessType = String(body.businessType || '').toLowerCase();
+  if (!BUSINESS_TYPES.includes(businessType)) throw httpError(400, 'Choose a business type.');
+  const tenureMonths = asInt(body.tenureMonths);
+  if (!TENURES.includes(tenureMonths)) {
+    throw httpError(400, `Tenure must be one of ${TENURES.join(', ')} months.`);
+  }
+  const purpose = String(body.purpose || '').trim();
+  if (purpose.length < 8 || purpose.length > 400) {
+    throw httpError(400, 'Describe the purpose of the loan in a sentence.');
+  }
+  const city = String(body.city || '').trim();
+  if (city.length < 2) throw httpError(400, 'City is required.');
+  const phone = String(body.phone || '').trim();
+  if (phone.length < 7 || phone.length > 20) throw httpError(400, 'Enter a phone number.');
+  const cnic = String(body.cnic || '').trim();
+  if (cnic && !/^\d{5}-?\d{7}-?\d$/.test(cnic)) {
+    throw httpError(400, 'CNIC should look like 42101-1234567-1, or leave it blank.');
+  }
+  const number = (key, min, max) => {
+    const value = Number(body[key]);
+    if (!Number.isFinite(value) || value < min || value > max) {
+      throw httpError(400, `${key} must be between ${min} and ${max}.`);
+    }
+    return value;
+  };
+  return {
+    phone,
+    city,
+    cnic,
+    businessType,
+    businessAgeMonths: asInt(number('businessAgeMonths', 0, 600)),
+    monthlyIncome: round2(number('monthlyIncome', 1000, 2000000)),
+    incomeStability: asInt(number('incomeStability', 0, 100)),
+    monthlyExpenses: round2(number('monthlyExpenses', 0, 2000000)),
+    mobileWalletTransactions: asInt(number('mobileWalletTransactions', 0, 500)),
+    mobileWalletVolume: round2(number('mobileWalletVolume', 0, 5000000)),
+    utilityOnTimeRate: asInt(number('utilityOnTimeRate', 0, 100)),
+    existingDebt: round2(number('existingDebt', 0, 5000000)),
+    pastRepaymentScore: asInt(number('pastRepaymentScore', 0, 100)),
+    dependents: asInt(number('dependents', 0, 20)),
+    loanAmount: round2(number('loanAmount', 5000, 500000)),
+    tenureMonths,
+    purpose,
+  };
+}
+
+export async function submitApplication(user, body, { submittedAt = new Date() } = {}) {
+  const input = cleanApplicationInput({
+    ...body,
+    phone: body.phone || user.phone,
+    city: body.city || user.city,
+  });
+  const name = String(body.applicantName || user.name || '').trim();
+  if (name.length < 2) throw httpError(400, 'Applicant name is required.');
+  const count = await Application.countDocuments();
+  const app = await Application.create({
+    reference: `FIN-${1001 + count}`,
+    borrower: actorId(user),
+    applicantName: name,
+    status: 'submitted',
+    ...input,
+  });
+  await Application.collection.updateOne(
+    { _id: app._id },
+    { $set: { createdAt: submittedAt, updatedAt: submittedAt } },
+  );
+  const assessment = await assess(input);
+  app.ai = { ...assessment, assessedAt: submittedAt };
+  app.createdAt = submittedAt;
+  await app.save();
+  await recordAudit({
+    eventType: 'application_submitted',
+    entityType: 'application',
+    entityId: app.id,
+    applicationId: app.id,
+    payload: submittedPayload(app),
+    actorId: actorId(user),
+    createdAt: submittedAt,
+  });
+  return app;
+}
+
+export async function decideApplication(app, officer, options) {
+  const { outcome, notes = '', disburseNow = false, decidedAt = new Date() } = options;
+  if (app.status !== 'submitted') throw httpError(400, 'This application already has a decision.');
+  if (!['approved', 'rejected'].includes(outcome)) throw httpError(400, 'Decision must be approved or rejected.');
+  const cleanNotes = String(notes || '').trim();
+  if (outcome === 'rejected' && cleanNotes.length < 8) {
+    throw httpError(400, 'Add a short note explaining the rejection.');
+  }
+  const rate = Number(options.annualInterestRate ?? 24);
+  if (outcome === 'approved' && (!Number.isFinite(rate) || rate < 0 || rate > 48)) {
+    throw httpError(400, 'Annual interest rate must be between 0 and 48.');
+  }
+  app.decision = {
+    outcome,
+    notes: cleanNotes,
+    annualInterestRate: outcome === 'approved' ? rate : null,
+    officer: actorId(officer),
+    decidedAt,
+  };
+  app.status = outcome === 'approved' ? 'approved' : 'rejected';
+  await app.save();
+  await recordAudit({
+    eventType: outcome === 'approved' ? 'application_approved' : 'application_rejected',
+    entityType: 'application',
+    entityId: app.id,
+    applicationId: app.id,
+    payload: decisionPayload(app),
+    actorId: actorId(officer),
+    createdAt: decidedAt,
+  });
+  if (outcome !== 'approved') return { application: app, loan: null };
+
+  const schedule = buildSchedule({
+    principal: app.loanAmount,
+    annualRate: rate,
+    tenureMonths: app.tenureMonths,
+    startDate: decidedAt,
+  });
+  const loan = await Loan.create({
+    application: app._id,
+    borrower: app.borrower._id || app.borrower,
+    officer: actorId(officer),
+    reference: app.reference,
+    principal: app.loanAmount,
+    tenureMonths: app.tenureMonths,
+    annualInterestRate: rate,
+    emi: schedule.emi,
+    outstanding: app.loanAmount,
+    totalPaid: 0,
+    status: 'approved',
+    approvedAt: decidedAt,
+    installments: schedule.installments,
+    payments: [],
+  });
+  app.loan = loan._id;
+  await app.save();
+  if (disburseNow) await disburseLoan(loan, officer, { disbursedAt: decidedAt, application: app });
+  return { application: app, loan };
+}
+
+export async function disburseLoan(loan, officer, { disbursedAt = new Date(), application } = {}) {
+  if (loan.status !== 'approved') {
+    throw httpError(400, 'Only an approved loan that has not been disbursed can be disbursed.');
+  }
+  loan.disbursedAt = disbursedAt;
+  loan.status = 'active';
+  loan.installments.forEach((installment, index) => {
+    installment.dueDate = addMonths(disbursedAt, index + 1);
+  });
+  syncLoan(loan);
+  await loan.save();
+  const app = application || await Application.findById(loan.application);
+  if (app) {
+    app.status = 'disbursed';
+    app.loan = loan._id;
+    await app.save();
+  }
+  await recordAudit({
+    eventType: 'loan_disbursed',
+    entityType: 'loan',
+    entityId: loan.id,
+    applicationId: idOf(loan.application),
+    loanId: loan.id,
+    payload: disbursementPayload(loan),
+    actorId: actorId(officer),
+    createdAt: disbursedAt,
+  });
+  return loan;
+}
+
+export async function recordPayment(loan, body, actor) {
+  if (loan.status === 'approved') throw httpError(400, 'Disburse the loan before recording a payment.');
+  if (loan.status === 'closed') throw httpError(400, 'This loan is already closed.');
+  const installment = loan.installments.id(body.installmentId)
+    || loan.installments.find((row) => String(row.number) === String(body.installmentId));
+  if (!installment) throw httpError(404, 'Installment not found.');
+  if (installment.status === 'on_time' || installment.status === 'late') {
+    throw httpError(400, 'That installment is already paid.');
+  }
+  const remaining = round2(installment.amountDue - (installment.amountPaid || 0));
+  const pay = body.amount == null || body.amount === '' ? remaining : round2(body.amount);
+  if (pay <= 0) throw httpError(400, 'Amount must be greater than zero.');
+  if (pay - remaining > 0.5) throw httpError(400, `Amount is above the remaining PKR ${remaining}.`);
+  const when = body.paidAt ? new Date(body.paidAt) : new Date();
+  if (Number.isNaN(when.getTime())) throw httpError(400, 'Payment date is invalid.');
+  const fully = pay + 0.49 >= remaining;
+  const grace = new Date(installment.dueDate);
+  grace.setDate(grace.getDate() + 3);
+  const recordedStatus = !fully ? 'partial' : (when <= grace ? 'on_time' : 'late');
+  installment.amountPaid = round2((installment.amountPaid || 0) + pay);
+  installment.paidAt = when;
+  installment.status = recordedStatus;
+  const payment = {
+    installmentNumber: installment.number,
+    amount: pay,
+    paidAt: when,
+    recordedStatus,
+  };
+  loan.payments.push(payment);
+  syncLoan(loan);
+  await loan.save();
+  const saved = loan.payments[loan.payments.length - 1];
+  await recordAudit({
+    eventType: 'repayment_recorded',
+    entityType: 'loan',
+    entityId: loan.id,
+    applicationId: idOf(loan.application),
+    loanId: loan.id,
+    payload: repaymentPayload(loan, saved),
+    actorId: actorId(actor),
+    createdAt: when,
+  });
+  return loan;
+}
+
+export async function refreshActiveLoans() {
+  const loans = await Loan.find({ status: 'active' });
+  for (const loan of loans) {
+    const before = loan.installments.map((row) => row.status).join(',');
+    syncLoan(loan);
+    const after = loan.installments.map((row) => row.status).join(',');
+    if (before !== after) await loan.save();
+  }
+}

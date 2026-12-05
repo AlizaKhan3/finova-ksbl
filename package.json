@@ -1,0 +1,11 @@
+{
+  "name": "finova",
+  "private": true,
+  "version": "1.0.0",
+  "description": "FINOVA — AI-powered smart microfinance management",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "seed": "npm run seed --prefix server"
+  }
+}

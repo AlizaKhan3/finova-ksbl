@@ -1,0 +1,88 @@
+import { Router } from 'express';
+import { Application, AuditEvent, Loan } from '../models.js';
+import { requireAuth, requireRole } from '../auth.js';
+import { httpError, wrap } from '../http.js';
+import { idOf } from '../money.js';
+import { decideApplication, submitApplication } from '../workflow.js';
+import { assess } from '../scoring.js';
+import { BUSINESS_TYPES, TENURES } from '../constants.js';
+
+const router = Router();
+router.use(requireAuth);
+
+function staff(user) {
+  return user.role === 'admin' || user.role === 'loan_officer';
+}
+
+function canSee(user, app) {
+  return staff(user) || idOf(app.borrower) === user.id;
+}
+
+const populate = (query) => query
+  .populate('borrower', 'name email city phone')
+  .populate('decision.officer', 'name email');
+
+router.get('/meta', wrap(async (_req, res) => {
+  res.json({ businessTypes: BUSINESS_TYPES, tenures: TENURES, defaultAnnualRate: 24 });
+}));
+
+router.get('/', wrap(async (req, res) => {
+  const filter = {};
+  if (!staff(req.user)) filter.borrower = req.user.id;
+  if (req.query.status) filter.status = String(req.query.status);
+  if (req.query.q) {
+    const q = String(req.query.q).trim().slice(0, 80).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = [
+      { reference: new RegExp(q, 'i') },
+      { applicantName: new RegExp(q, 'i') },
+      { city: new RegExp(q, 'i') },
+      { businessType: new RegExp(q, 'i') },
+    ];
+  }
+  const sort = req.query.sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+  const applications = await populate(Application.find(filter).sort(sort).limit(200));
+  res.json({ applications });
+}));
+
+router.post('/', requireRole('borrower'), wrap(async (req, res) => {
+  const app = await submitApplication({ ...req.user, name: req.user.name, phone: req.body.phone, city: req.body.city }, req.body);
+  const full = await populate(Application.findById(app.id));
+  res.status(201).json({ application: full });
+}));
+
+router.get('/:id', wrap(async (req, res) => {
+  const application = await populate(Application.findById(req.params.id));
+  if (!application) throw httpError(404, 'Application not found.');
+  if (!canSee(req.user, application)) throw httpError(403, 'You cannot open this application.');
+  const loan = application.loan ? await Loan.findById(application.loan) : null;
+  const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');
+  res.json({ application, loan, audits });
+}));
+
+router.post('/:id/rescore', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+  const app = await Application.findById(req.params.id);
+  if (!app) throw httpError(404, 'Application not found.');
+  if (app.status !== 'submitted') throw httpError(400, 'Only a waiting application can be rescored.');
+  const assessment = await assess(app.toObject());
+  app.ai = { ...assessment, assessedAt: new Date() };
+  await app.save();
+  const application = await populate(Application.findById(app.id));
+  res.json({ application });
+}));
+
+router.post('/:id/decision', requireRole('loan_officer', 'admin'), wrap(async (req, res) => {
+  const app = await Application.findById(req.params.id);
+  if (!app) throw httpError(404, 'Application not found.');
+  await decideApplication(app, req.user, {
+    outcome: req.body.outcome,
+    notes: req.body.notes,
+    annualInterestRate: req.body.annualInterestRate,
+    disburseNow: Boolean(req.body.disburseNow),
+  });
+  const application = await populate(Application.findById(app.id));
+  const loan = application.loan ? await Loan.findById(application.loan) : null;
+  const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');
+  res.json({ application, loan, audits });
+}));
+
+export default router;
