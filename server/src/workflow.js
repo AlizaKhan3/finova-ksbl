@@ -4,6 +4,7 @@ import { httpError } from './http.js';
 import { asInt, idOf, round2 } from './money.js';
 import { addMonths, buildSchedule, syncLoan } from './schedule.js';
 import { assess } from './scoring.js';
+import { creditView } from './creditView.js';
 import {
   decisionPayload,
   disbursementPayload,
@@ -18,6 +19,7 @@ function actorId(user) {
 }
 
 export function cleanApplicationInput(body) {
+  if (body.pastRepaymentScore == null || body.pastRepaymentScore === '') body = { ...body, pastRepaymentScore: 50 };
   const businessType = String(body.businessType || '').toLowerCase();
   if (!BUSINESS_TYPES.includes(businessType)) throw httpError(400, 'Choose a business type.');
   const tenureMonths = asInt(body.tenureMonths);
@@ -209,7 +211,7 @@ export async function submitApplication(user, body, { submittedAt = new Date(), 
     { $set: { createdAt: submittedAt, updatedAt: submittedAt } },
   );
   const assessment = await assess(aiPayload(app));
-  app.ai = { ...assessment, assessedAt: submittedAt };
+  app.ai = { ...assessment, ...creditView(app, assessment.affordability), assessedAt: submittedAt };
   app.createdAt = submittedAt;
   await app.save();
   await recordAudit({

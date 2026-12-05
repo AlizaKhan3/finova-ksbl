@@ -5,6 +5,7 @@ import { httpError, wrap } from '../http.js';
 import { idOf } from '../money.js';
 import { decideApplication, submitApplication, verifyEvidence, EVIDENCE_SOURCES } from '../workflow.js';
 import { flags, isStaff, proposeDecision } from '../approvals.js';
+import { creditView } from '../creditView.js';
 import { assess } from '../scoring.js';
 import { BUSINESS_TYPES, TENURES } from '../constants.js';
 
@@ -54,7 +55,7 @@ router.post('/', requireRole('borrower'), wrap(async (req, res) => {
 router.get('/:id', wrap(async (req, res) => {
   const application = await populate(Application.findById(req.params.id));
   if (!application) throw httpError(404, 'Application not found.');
-  if (!canSee(req.user, application)) throw httpError(403, 'You cannot open this application.');
+  if (!canSee(req.user, application)) throw httpError(404, 'Application not found.');
   const loan = application.loan ? await Loan.findById(application.loan) : null;
   const audits = await AuditEvent.find({ applicationId: application.id }).sort({ createdAt: 1 }).populate('actor', 'name role');
   res.json({ application, loan, audits });
@@ -65,7 +66,7 @@ router.post('/:id/rescore', requireRole('loan_officer', 'manager', 'admin'), wra
   if (!app) throw httpError(404, 'Application not found.');
   if (app.status !== 'submitted') throw httpError(400, 'Only a waiting application can be rescored.');
   const assessment = await assess(app.toObject());
-  app.ai = { ...assessment, assessedAt: new Date() };
+  app.ai = { ...assessment, ...creditView(app, assessment.affordability), assessedAt: new Date() };
   await app.save();
   const application = await populate(Application.findById(app.id));
   res.json({ application });

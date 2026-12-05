@@ -236,6 +236,34 @@ export default function ApplicationDetail() {
         </section>
       )}
 
+      {ai.pillars && (
+        <section className="card p-5">
+          <p className="eyebrow">Pillars</p>
+          <h2 className="mt-1 font-display text-2xl">How the file reads, beside the model</h2>
+          <p className="mt-2 text-sm text-stone-600">Display only. The 300–900 score is still the model. {ai.triangulation?.note}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {ai.pillars.map((pillar) => (
+              <div key={pillar.name} className="rounded-2xl border border-[#e6e2da] px-3 py-3">
+                <div className="text-xs uppercase tracking-wider text-stone-500">{pillar.name} · {pillar.weight}%</div>
+                <div className="font-display text-2xl">{pillar.score}</div>
+              </div>
+            ))}
+          </div>
+          {ai.triangulation && (
+            <p className="mt-3 text-sm">
+              Stated income versus placeholder bill and wallet signals: consistency {ai.triangulation.consistency}.
+              {ai.triangulation.flag ? ' CONSISTENCY_FLAG — review, do not auto-decline.' : ' No consistency flag.'}
+              {' '}Calibration: {ai.triangulation.calibration}.
+            </p>
+          )}
+          {ai.confidenceBreakdown && (
+            <p className="mt-2 text-sm text-stone-600">
+              Spec-weight confidence {ai.confidenceBreakdown.percent}% ({ai.confidenceBreakdown.band}). {ai.confidenceBreakdown.note}
+            </p>
+          )}
+        </section>
+      )}
+
       <DocumentsPanel applicationId={app._id} staff={staff} />
 
       <section className="card p-5">
