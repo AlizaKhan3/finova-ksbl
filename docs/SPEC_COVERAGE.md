@@ -61,3 +61,7 @@ Update the SRS so it matches the code. These are intentional.
 10. **`npm run seed` wipes that database.** Use a per-person `MONGO_URI` (`finova_yourname`).
 11. **iOS Add to Home Screen does not run the Workbox worker the way Chrome does.** The install steps in the README describe that.
 12. **Gemini is the default phrasing provider.** With no key the badge says Template. The model still produced the numbers.
+
+## Master spec decisions
+
+The later master specification disagreed with this repo in a few places. Those choices are listed in `docs/MASTER_SPEC_STATUS.md`. Short version: keep the stronger DSCR and the 60% verification gate, keep FIN-1002 and FIN-1006, show the spec’s confidence weights as a breakdown, and skip Gemini document extraction.

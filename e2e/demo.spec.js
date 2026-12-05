@@ -49,7 +49,21 @@ test('demo happy path', async ({ page }) => {
   await expect(page.getByText('696').first()).toBeVisible();
   await expect(page.getByText('Review').first()).toBeVisible();
   await page.getByPlaceholder('What did the visit confirm?').fill('Mechanic quote matches the engine overhaul.');
-  await page.getByRole('button', { name: 'Approve and disburse' }).click();
+  const handoff = page.getByRole('button', { name: 'Submit for approval' });
+  if (await handoff.count()) {
+    await handoff.click();
+    await expect(page.getByText(/waiting for a checker/i)).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.goto('/login');
+    await page.getByRole('button', { name: /Enter as manager/i }).click();
+    await page.getByRole('link', { name: 'Approvals' }).click();
+    await page.getByRole('link', { name: /application approve/i }).first().click();
+    await page.getByLabel('Checker note').fill('Manager confirms the officer recommendation.');
+    await page.getByRole('button', { name: 'Approve', exact: true }).click();
+    await page.getByRole('link', { name: 'Open the file' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Approve and disburse' }).click();
+  }
   await page.getByRole('link', { name: 'Open the repayment schedule' }).click();
   await page.getByRole('button', { name: 'Record payment' }).click();
   await expect(page.getByText('On time').first()).toBeVisible();
@@ -69,7 +83,7 @@ test('demo happy path', async ({ page }) => {
   await expect(page.getByText(/Data confidence 21\.8%/).first()).toBeVisible();
   await expect(page.getByText(/16\.1 months/).first()).toBeVisible();
   await expect(page.getByLabel('Override reason')).toBeVisible();
-  await page.getByRole('button', { name: 'Approve and disburse' }).click();
+  await page.getByRole('button', { name: /Submit for approval|Approve and disburse/ }).click();
   await expect(page.getByText(/overrideReason is required/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Sign out' }).click();

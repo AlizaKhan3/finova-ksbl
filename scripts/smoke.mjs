@@ -99,6 +99,19 @@ const appId = created.application._id;
 assert(created.application.ai?.score >= 300, 'application was not scored');
 assert(created.application.ai?.explanation?.lender, 'lender explanation missing');
 
+if (apiHealth.flags?.docVerification) {
+  for (const type of ['cnic_front', 'cnic_back']) {
+    const body = new FormData();
+    body.set('file', new Blob([Uint8Array.from([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' }), 'cnic.jpg');
+    body.set('type', type);
+    const response = await fetch(`${API}/api/applications/${appId}/documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${borrower.token}` },
+      body,
+    });
+    if (!response.ok) throw new Error(`upload ${type} failed ${response.status}`);
+  }
+}
 let decision = await call(API, `/api/applications/${appId}/decision`, {
   method: 'POST',
   token: officer.token,

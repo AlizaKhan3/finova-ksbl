@@ -6,7 +6,7 @@ The desk is seeded. Open the site. Talk while you click. About 180 seconds.
 
 **0:40 What-if.** Open What-if. "Sliders call the same model. Reset puts her filed numbers back. Nothing is saved."
 
-**1:00 Officer.** Sign out. Enter as loan officer. Open Imran Ali, FIN-1006. "696, medium, review. The path’s first move is a real rescore, about 696 to 818, if spending drops and utility bills are on time." Note: "Mechanic’s quote matches the engine overhaul." Approve and disburse. Open the schedule. Record installment 1. "Inside the grace window, so it is on time."
+**1:00 Officer, then manager.** Sign out. Enter as loan officer. Open Imran Ali, FIN-1006. "696, medium, review. The path’s first move is a real rescore, about 696 to 818." Note: "Mechanic’s quote matches the engine overhaul." **Submit for approval.** "He recommended. He did not decide. The loan is above PKR 100,000, so a manager checks it." Sign out. Enter as manager (`manager@finova.pk` / `Manager@123`). Approvals, open the proposal, Approve. "That writes the loan, the schedule, and the chain record." Open the schedule. Record installment 1. "Inside the grace window, so it is on time."
 
 **1:50 Anchor.** On the submitted row: Verify (intact), Tamper test, Verify (tampered), Restore, Verify (intact). "The hash did not contain his name. `/verify` with FIN-1002 shows the same, with no login."
 

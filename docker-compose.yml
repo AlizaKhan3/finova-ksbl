@@ -31,6 +31,14 @@ services:
       SOLANA_RPC_URL: ${SOLANA_RPC_URL:-https://api.devnet.solana.com}
       SOLANA_SECRET_KEY: ${SOLANA_SECRET_KEY:-}
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:4317}
+      MAKER_CHECKER_ENABLED: ${MAKER_CHECKER_ENABLED:-true}
+      DOC_VERIFICATION_ENABLED: ${DOC_VERIFICATION_ENABLED:-true}
+      DOC_GEMINI_EXTRACT_ENABLED: ${DOC_GEMINI_EXTRACT_ENABLED:-false}
+      REGISTRY_PROVIDER: mock
+      MC_TIER1_MAX: ${MC_TIER1_MAX:-100000}
+      BLOCKLIST_HMAC_SECRET: ${BLOCKLIST_HMAC_SECRET:-change-me-demo}
+      MAX_UPLOAD_MB: "5"
+      DEFAULT_ANNUAL_RATE: "24"
     depends_on:
       - mongo
       - ai
