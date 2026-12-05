@@ -211,6 +211,12 @@ def _band(score: int) -> tuple[str, str]:
 
 
 def score_application(raw: dict) -> dict:
+    # Protected attributes are dropped even if a caller attaches them.
+    raw = {
+        key: value
+        for key, value in raw.items()
+        if key not in {"gender", "auditGender", "religion", "ethnicity", "city", "cnic", "phone", "includePath", "explain"}
+    }
     bundle = get_bundle()
     pipeline = bundle["pipeline"]
     vector, meta = featurize(raw)
@@ -262,7 +268,7 @@ def model_card() -> dict:
         "version": bundle["version"],
         "algorithm": "L2 logistic regression on standardized features",
         "trainedOn": "Synthetic Pakistani microfinance applications. Labels follow a known risk process plus noise.",
-        "notUsed": ["gender", "religion", "ethnicity", "CNIC", "phone"],
+        "notUsed": ["gender", "religion", "ethnicity", "city / location", "CNIC", "phone"],
         "metrics": bundle["metrics"],
         "features": [label for _, label in FEATURES],
         "scoreRange": [300, 900],

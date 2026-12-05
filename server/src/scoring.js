@@ -26,12 +26,24 @@ export async function getModelCard() {
   }
 }
 
-export async function assess(input) {
+export async function getFairnessReport() {
+  try {
+    const response = await fetch(`${AI_URL()}/fairness`, { signal: AbortSignal.timeout(15000) });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function assess(input, options = {}) {
+  const includePath = options.includePath !== false;
+  const explain = options.explain !== false;
   try {
     const response = await fetch(`${AI_URL()}/assess`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
+      body: JSON.stringify({ ...input, includePath, explain }),
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
@@ -47,6 +59,7 @@ export async function assess(input) {
       factors: data.factors || [],
       modelVersion: data.modelVersion,
       explanation: data.explanation,
+      pathToApproval: data.pathToApproval || null,
       scorer: 'ai-service',
     };
   } catch (error) {
@@ -105,6 +118,7 @@ function localFallback(input, reason) {
     factors,
     modelVersion: 'finova-points-fallback-1',
     scorer: 'fallback',
+    pathToApproval: null,
     explanation: {
       lender: `The scoring service was offline, so this ${score} (${riskBand} risk) score is a transparent points fallback, not the trained model. Recommendation: ${recommendation}. The largest factor is ${top?.label || 'income'}. Start the FastAPI service to use the logistic regression.`,
       borrower: `Your provisional score is ${score} out of 900. A loan officer will review the application. This number used a backup formula because the scoring service was not reachable.`,

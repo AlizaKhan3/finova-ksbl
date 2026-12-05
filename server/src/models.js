@@ -31,6 +31,7 @@ const applicationSchema = new mongoose.Schema(
     phone: String,
     city: String,
     cnic: { type: String, default: '' },
+    auditGender: { type: String, enum: ['woman', 'man', 'unspecified'], default: 'unspecified' },
     businessType: { type: String, required: true },
     businessAgeMonths: Number,
     monthlyIncome: Number,

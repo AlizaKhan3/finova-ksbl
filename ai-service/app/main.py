@@ -8,7 +8,9 @@ from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
+from app.counterfactual import path_to_approval
 from app.explain import explain
+from app.fairness import fairness_report
 from app.model import model_card, score_application
 
 app = FastAPI(title="FINOVA scoring", version="1.0.0")
@@ -36,6 +38,8 @@ class AssessIn(BaseModel):
     businessType: str = "other"
     city: str | None = None
     purpose: str | None = None
+    includePath: bool = True
+    explain: bool = True
 
 
 @app.on_event("startup")
@@ -73,8 +77,29 @@ def model() -> dict:
     return model_card()
 
 
+@app.get("/fairness")
+def fairness() -> dict:
+    return fairness_report()
+
+
 @app.post("/assess")
 async def assess(body: AssessIn) -> dict:
-    result = score_application(body.model_dump())
-    result["explanation"] = await explain(result)
+    raw = body.model_dump()
+    include_path = bool(raw.pop("includePath", True))
+    explain_it = bool(raw.pop("explain", True))
+    result = score_application(raw)
+    if include_path:
+        result["pathToApproval"] = path_to_approval(raw, result)
+    else:
+        result["pathToApproval"] = None
+    if explain_it:
+        result["explanation"] = await explain(result)
+        if result["pathToApproval"] is not None:
+            result["pathToApproval"]["copy"] = {
+                "english": result["explanation"].get("pathEnglish"),
+                "urdu": result["explanation"].get("pathUrdu"),
+                "source": result["explanation"].get("source"),
+            }
+    else:
+        result["explanation"] = None
     return result

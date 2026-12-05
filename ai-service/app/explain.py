@@ -95,13 +95,31 @@ def template(assessment: dict, source: str = "template", note: str = "") -> dict
         f"آپ کا اسکور 900 میں سے {score} ہے، یعنی {URDU_BAND.get(band, band)}۔ "
         f"{urdu_factors}{urdu_next}"
     )
+    path_copy = phrase_path(assessment.get("pathToApproval"))
     return {
         "lender": lender,
         "borrower": borrower,
         "borrowerUrdu": urdu.strip(),
+        "pathEnglish": path_copy["english"],
+        "pathUrdu": path_copy["urdu"],
         "source": source,
         "provider": _provider() if source == "llm" else "template",
         "note": note,
+    }
+
+
+def phrase_path(path: dict | None) -> dict:
+    moves = (path or {}).get("moves") or []
+    if not moves:
+        return {
+            "english": "The model did not find a small change that raises this score. A loan officer can still talk through a different amount.",
+            "urdu": "ماڈل کو ایسی چھوٹی تبدیلی نہیں ملی جو اسکور بڑھا دے۔ لون آفیسر پھر بھی مختلف رقم پر بات کر سکتا ہے۔",
+        }
+    english_bits = [f"{move['title']}: {move['fromScore']} -> {move['toScore']}" for move in moves[:3]]
+    urdu_bits = [f"{move.get('titleUrdu') or move['title']}: {move['fromScore']} سے {move['toScore']}" for move in moves[:3]]
+    return {
+        "english": "Each change was rescored by the model with every other figure left as filed. " + " ".join(english_bits) + ".",
+        "urdu": "ہر تبدیلی ماڈل نے دوبارہ اسکور کی، باقی اعداد ویسے ہی رہے۔ " + "۔ ".join(urdu_bits) + "۔",
     }
 
 
@@ -122,16 +140,27 @@ def _prompt(assessment: dict) -> str:
         "recommendation": assessment.get("recommendation"),
         "probabilityOfSatisfactoryRepayment": assessment.get("probabilityGood"),
         "topFactors": compact,
+        "pathToApproval": [
+            {
+                "title": move.get("title"),
+                "fromScore": move.get("fromScore"),
+                "toScore": move.get("toScore"),
+                "toBand": move.get("toBand"),
+            }
+            for move in ((assessment.get("pathToApproval") or {}).get("moves") or [])[:3]
+        ],
     }
     return (
         "You explain microfinance credit scores for a Pakistani lender and for the borrower. "
         "Use only the JSON facts below. Do not invent numbers, policy, or collateral. "
-        "Say the score is decision support, not a final decision. "
-        "Do not mention gender, religion, ethnicity, or CNIC. "
-        "Respond as JSON with keys lender, borrower, borrowerUrdu. "
+        "Say the score is decision support, not a final decision. A human officer decides. "
+        "Do not mention gender, religion, ethnicity, or city. "
+        "Respond as JSON with keys lender, borrower, borrowerUrdu, pathEnglish, pathUrdu. "
         "lender: 90 to 130 words, for a loan officer, plain and specific. "
         "borrower: 60 to 90 words, simple English, respectful, no jargon. "
-        "borrowerUrdu: the borrower text in simple Urdu.\n\n"
+        "borrowerUrdu: the borrower text in simple Urdu. "
+        "pathEnglish and pathUrdu: one short paragraph that phrases only the pathToApproval moves and their fromScore and toScore. "
+        "Do not add a move that is not in the list, and do not change the scores.\n\n"
         f"{json.dumps(payload, ensure_ascii=False)}"
     )
 
@@ -154,6 +183,8 @@ def _parse_model_text(text: str, assessment: dict) -> dict:
         "lender": lender,
         "borrower": borrower,
         "borrowerUrdu": urdu or fallback["borrowerUrdu"],
+        "pathEnglish": str(data.get("pathEnglish") or "").strip() or fallback["pathEnglish"],
+        "pathUrdu": str(data.get("pathUrdu") or "").strip() or fallback["pathUrdu"],
         "source": "llm",
         "provider": _provider(),
         "note": "",

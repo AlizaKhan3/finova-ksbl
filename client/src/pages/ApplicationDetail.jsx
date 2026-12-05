@@ -4,6 +4,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { businessLabel, pkr, prettyDate } from '../lib/format';
 import { Banner, Factors, Pill, ScoreRing } from '../components/Visuals';
+import PathToApproval from '../components/PathToApproval';
 
 export default function ApplicationDetail() {
   const { id } = useParams();
@@ -23,6 +24,26 @@ export default function ApplicationDetail() {
   useEffect(() => {
     load().catch((err) => setError(err.message));
   }, [id]);
+
+  useEffect(() => {
+    if (!bundle?.application) return;
+    const app = bundle.application;
+    sessionStorage.setItem('finova-whatif', JSON.stringify({
+      monthlyIncome: app.monthlyIncome,
+      incomeStability: app.incomeStability,
+      monthlyExpenses: app.monthlyExpenses,
+      mobileWalletTransactions: app.mobileWalletTransactions,
+      mobileWalletVolume: app.mobileWalletVolume,
+      utilityOnTimeRate: app.utilityOnTimeRate,
+      existingDebt: app.existingDebt,
+      pastRepaymentScore: app.pastRepaymentScore,
+      dependents: app.dependents,
+      businessAgeMonths: app.businessAgeMonths,
+      loanAmount: app.loanAmount,
+      tenureMonths: app.tenureMonths,
+      businessType: app.businessType,
+    }));
+  }, [bundle]);
 
   if (error) return <Banner tone="error">{error}</Banner>;
   if (!bundle) return <p className="text-sm text-stone-500">Loading the application…</p>;
@@ -71,7 +92,7 @@ export default function ApplicationDetail() {
           </div>
           <p className="mt-2 text-sm text-stone-600">
             Estimated chance of satisfactory repayment: {ai.probabilityGood != null ? `${Math.round(ai.probabilityGood * 100)}%` : '—'}.
-            Higher scores are safer. Range is 300 to 900.
+            Higher scores are safer. A loan officer makes the final decision. Gender, religion, ethnicity, and city are not model inputs.
           </p>
           <p className="mt-2 text-xs text-stone-500">
             Model {ai.modelVersion || '—'} · explanation {explanation.source || '—'}
@@ -98,6 +119,8 @@ export default function ApplicationDetail() {
           <p className="mt-3 text-sm leading-relaxed">{explanation.lender}</p>
         </article>
       </section>
+
+      <PathToApproval path={ai.pathToApproval} />
 
       <section className="card p-5">
         <h2 className="font-display text-2xl">Why the score moved</h2>

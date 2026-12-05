@@ -4,34 +4,47 @@
 
 @layer base {
   body {
-    @apply bg-cream font-sans text-ink antialiased;
+    @apply bg-[#f7f6f3] font-sans text-ink antialiased;
+    background-image: radial-gradient(rgba(26, 46, 36, 0.06) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
   h1, h2, .font-display {
+    font-family: Outfit, ui-sans-serif, system-ui;
+    letter-spacing: -0.035em;
+  }
+  .font-serif {
     font-family: Fraunces, Georgia, serif;
+    letter-spacing: -0.02em;
   }
 }
 
 @layer components {
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-gold;
+  }
   .card {
-    @apply rounded-2xl border border-sand bg-paper shadow-sm;
+    @apply rounded-3xl border border-[#e6e2da] bg-white shadow-none transition duration-300;
+  }
+  .card-hover {
+    @apply hover:-translate-y-0.5 hover:border-gold/50 hover:shadow-[0_22px_40px_-24px_rgba(26,46,36,0.45)];
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-forest text-cream hover:bg-ink;
+    @apply btn bg-ink text-white hover:bg-forest;
   }
   .btn-gold {
-    @apply btn bg-gold text-ink hover:bg-amber-600;
+    @apply btn bg-gold text-ink hover:bg-amber-500;
   }
   .btn-ghost {
-    @apply btn border border-sand bg-white text-ink hover:bg-cream;
+    @apply btn border border-[#e6e2da] bg-white text-ink hover:border-ink/20;
   }
   .btn-danger {
     @apply btn bg-clay text-white hover:bg-red-950;
   }
   .field {
-    @apply w-full rounded-lg border border-sand bg-white px-3 py-2.5 text-sm text-ink outline-none ring-moss/20 focus:border-moss focus:ring-2;
+    @apply w-full rounded-2xl border border-[#e6e2da] bg-white px-3 py-2.5 text-sm text-ink outline-none ring-gold/20 focus:border-gold focus:ring-2;
   }
   .label {
     @apply mb-1.5 block text-sm font-medium text-ink;

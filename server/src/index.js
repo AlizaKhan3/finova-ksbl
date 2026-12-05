@@ -11,6 +11,9 @@ import applicationRoutes from './routes/applications.js';
 import loanRoutes from './routes/loans.js';
 import portfolioRoutes from './routes/portfolio.js';
 import auditRoutes from './routes/audit.js';
+import whatIfRoutes from './routes/whatif.js';
+import fairnessRoutes from './routes/fairness.js';
+import publicRoutes from './routes/public.js';
 
 const app = express();
 app.use(cors());
@@ -40,7 +43,10 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
+app.use('/api/public', publicRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/what-if', whatIfRoutes);
+app.use('/api/fairness', fairnessRoutes);
 app.use('/api/applications', applicationRoutes);
 app.use('/api/loans', loanRoutes);
 app.use('/api/portfolio', portfolioRoutes);

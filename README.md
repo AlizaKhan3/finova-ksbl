@@ -53,7 +53,16 @@ Seeded book, after `npm run seed`:
 | FIN-1005 | Hina Shah | Approved, not disbursed | Disburse button |
 | FIN-1006 | Imran Ali | Waiting, medium risk | Live approve / disburse |
 
-CNICs in the seed are fictional.
+CNICs in the seed are fictional. `auditGender` is stored for the admin fairness report only. It is not a model input.
+
+## Three-minute demo
+
+1. Open the site. The landing page is the product: the problem (a rejection with no reason, a spreadsheet anyone can edit), the three pillars, and **Sign in**.
+2. **Enter as borrower.** Open FIN-1002. Switch the explanation to **اردو**. She is already low risk, so the path underneath only lists small lifts the model still pays for.
+3. Open **What-if** (it is in the phone bottom bar). Drag **Utility bills on time**. The score, band, and factor bars update from the scoring service. Nothing is saved.
+4. Sign out. **Enter as loan officer.** Open Imran Ali, FIN-1006. The path says paying utility bills on time for 3 more months moves him about **651 → 716**, from Medium to Low. That pair of numbers is a second call to the model.
+5. **Audit trail.** On his submitted row, **Tamper test**, then **Verify**. Or from the repo: `npm run demo:tamper --prefix server -- FIN-1006`. Open `/verify`, paste `FIN-1006`, and the public page is red, with the stored hash and the recomputed hash. **Restore record**, or `npm run demo:tamper --prefix server -- FIN-1006 --restore`, and it is intact again. The page does not show his name or income. Those fields are not in the chain memo.
+6. Optional: **Enter as admin**, open **Fairness**. The same file scored with a gender label attached does not move (gap 0). The officer still decides.
 
 ## Run it locally
 
@@ -81,7 +90,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317).
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The client is an installable PWA: a manifest, icons, and a service worker. On a phone, a borrower gets a bottom tab bar (Desk, Apply, What-if, Files, Loans).
 
 From the repo root, after the three installs, `npm run dev` starts all of them. `npm run seed` resets the demo book. `npm run smoke` walks the API (scoring, login, apply, approve, repay, verify, tamper, restore).
 
@@ -209,6 +218,9 @@ Interest is declining-balance. The seeded rate is 24% APR unless the officer set
 | POST | `/api/audit/:id/verify` | owner or staff | Recomputes the hash from the live record |
 | POST | `/api/audit/:id/demo-tamper` | officer, admin | Adds PKR 500 to the application amount. Submitted events only |
 | POST | `/api/audit/:id/demo-restore` | officer, admin | Puts that amount back |
+| POST | `/api/what-if` | signed in | Live rescore. Borrowers are scored from their own file. Nothing is saved |
+| GET | `/api/fairness` | admin | Paired gender check (gap should be 0) and the demo book by audit gender |
+| GET | `/api/public/verify?q=` | public | Reference, id, hash, or signature. Returns hashes and intact/tampered. No personal fields |
 | GET | `/api/health` | public | Mongo, scoring service, Solana mode |
 
 Scoring service: `GET /health`, `GET /model`, `POST /assess`, interactive docs at `GET /docs`.

@@ -22,7 +22,11 @@ export default function AuditPage() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-3xl md:text-4xl">Audit trail</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-stone-600">
+        <p className="mt-3 max-w-2xl rounded-2xl border border-[#e6e2da] bg-white px-4 py-3 text-sm leading-relaxed text-stone-700">
+          Only the SHA-256 hash is anchored. The Solana memo does not contain a name, CNIC, phone, or income. Donors can check a reference at the public verifier without an account.
+          {' '}<Link className="font-semibold text-forest underline" to="/verify">Open auditor verify</Link>
+        </p>
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-600">
           Each event stores a SHA-256 hash of a canonical JSON record. Verify recomputes that hash from the live database.
           {solana?.mode === 'devnet'
             ? ` New events are written as Solana devnet memos from ${solana.address}.`

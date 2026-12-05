@@ -70,6 +70,7 @@ export async function seed({ force = false } = {}) {
     tenureMonths: 12,
     purpose: 'Refit the shop shelves and buy a Ramadan stock of staples.',
     cnic: '33100-1000001-1',
+    auditGender: 'man',
   }, at(2026, 6, 1));
   await decideApplication(usmanApp, officer, {
     outcome: 'approved',
@@ -98,6 +99,7 @@ export async function seed({ force = false } = {}) {
     tenureMonths: 12,
     purpose: 'Two more machines and a month of cloth for Eid orders.',
     cnic: '42101-1000002-1',
+    auditGender: 'woman',
   }, at(2026, 9, 1));
   await decideApplication(ayeshaApp, officer, {
     outcome: 'approved',
@@ -125,6 +127,7 @@ export async function seed({ force = false } = {}) {
     tenureMonths: 9,
     purpose: 'Seed, fertiliser, and diesel for the orchard pump before harvest.',
     cnic: '54400-1000003-1',
+    auditGender: 'woman',
   }, at(2026, 8, 1));
   const zainabFresh = await Application.findById(zainabApp.id);
   const seasonalNote = zainabFresh.ai?.recommendation === 'Approve'
@@ -155,6 +158,7 @@ export async function seed({ force = false } = {}) {
     tenureMonths: 18,
     purpose: 'A larger tandoor and a rented stall near the university gate.',
     cnic: '17301-1000004-1',
+    auditGender: 'woman',
   }, at(2026, 11, 10));
   await decideApplication(fatimaApp, officer, {
     outcome: 'rejected',
@@ -178,6 +182,7 @@ export async function seed({ force = false } = {}) {
     tenureMonths: 12,
     purpose: 'Four goats and feed through the winter.',
     cnic: '36302-1000005-1',
+    auditGender: 'woman',
   }, at(2026, 12, 2)).then((app) => decideApplication(app, officer, {
     outcome: 'approved',
     notes: 'Approved. Hold disbursement until the livestock officer visits on the next market day.',
@@ -202,6 +207,7 @@ export async function seed({ force = false } = {}) {
     tenureMonths: 12,
     purpose: 'Engine overhaul for the rickshaw before the wedding season.',
     cnic: '35202-1000006-1',
+    auditGender: 'man',
   }, at(2026, 12, 3));
 
   console.log('Demo users');

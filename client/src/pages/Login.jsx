@@ -17,7 +17,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/desk" replace />;
 
   async function submit(event, credentials) {
     event?.preventDefault();
@@ -25,7 +25,7 @@ export default function Login() {
     setError('');
     try {
       await login(credentials?.email || email, credentials?.password || password);
-      navigate('/');
+      navigate('/desk');
     } catch (err) {
       setError(err.message);
     } finally {

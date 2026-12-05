@@ -69,6 +69,8 @@ export async function submitApplication(user, body, { submittedAt = new Date() }
     phone: body.phone || user.phone,
     city: body.city || user.city,
   });
+  const allowedGender = ['woman', 'man', 'unspecified'];
+  const auditGender = allowedGender.includes(body.auditGender) ? body.auditGender : 'unspecified';
   const name = String(body.applicantName || user.name || '').trim();
   if (name.length < 2) throw httpError(400, 'Applicant name is required.');
   const count = await Application.countDocuments();
@@ -76,6 +78,7 @@ export async function submitApplication(user, body, { submittedAt = new Date() }
     reference: `FIN-${1001 + count}`,
     borrower: actorId(user),
     applicantName: name,
+    auditGender,
     status: 'submitted',
     ...input,
   });

@@ -11,6 +11,10 @@ import Loans from './pages/Loans';
 import LoanDetail from './pages/LoanDetail';
 import Portfolio from './pages/Portfolio';
 import AuditPage from './pages/Audit';
+import Landing from './pages/Landing';
+import WhatIf from './pages/WhatIf';
+import Fairness from './pages/Fairness';
+import PublicVerify from './pages/PublicVerify';
 
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
@@ -40,17 +44,21 @@ function FullScreen({ label }) {
 function Shell() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/verify" element={<PublicVerify />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
-        <Route index element={<Dashboard />} />
-        <Route path="apply" element={<RequireRole roles={['borrower']}><Apply /></RequireRole>} />
-        <Route path="applications" element={<Applications />} />
-        <Route path="applications/:id" element={<ApplicationDetail />} />
-        <Route path="loans" element={<Loans />} />
-        <Route path="loans/:id" element={<LoanDetail />} />
-        <Route path="portfolio" element={<RequireRole roles={['loan_officer', 'admin']}><Portfolio /></RequireRole>} />
-        <Route path="audit" element={<RequireRole roles={['loan_officer', 'admin']}><AuditPage /></RequireRole>} />
+      <Route element={<RequireAuth><Layout /></RequireAuth>}>
+        <Route path="/desk" element={<Dashboard />} />
+        <Route path="/what-if" element={<WhatIf />} />
+        <Route path="/apply" element={<RequireRole roles={['borrower']}><Apply /></RequireRole>} />
+        <Route path="/applications" element={<Applications />} />
+        <Route path="/applications/:id" element={<ApplicationDetail />} />
+        <Route path="/loans" element={<Loans />} />
+        <Route path="/loans/:id" element={<LoanDetail />} />
+        <Route path="/portfolio" element={<RequireRole roles={['loan_officer', 'admin']}><Portfolio /></RequireRole>} />
+        <Route path="/fairness" element={<RequireRole roles={['admin']}><Fairness /></RequireRole>} />
+        <Route path="/audit" element={<RequireRole roles={['loan_officer', 'admin']}><AuditPage /></RequireRole>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
