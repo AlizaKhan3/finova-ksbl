@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { Banner } from './Visuals';
 
@@ -64,6 +65,7 @@ export default function DocumentsPanel({ applicationId, staff }) {
             {doc.message && <p>{doc.message}</p>}
             {staff && doc.registryLabel && <p className="text-xs text-stone-500">{doc.registryLabel}: {doc.registry?.status}</p>}
             {staff && <p className="text-xs text-stone-500">Risk {doc.riskScore} ({doc.riskLevel}). {(doc.flags || []).map((flag) => flag.code).join(', ')}</p>}
+            {staff && (doc.id || doc._id) && <Link className="mt-1 inline-block text-sm text-forest underline" to={`/documents/${doc.id || doc._id}`}>Review</Link>}
           </li>
         ))}
         {docs && docs.documents.length === 0 && <li className="text-sm text-stone-500">No documents uploaded.</li>}

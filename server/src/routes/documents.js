@@ -6,7 +6,7 @@ import { Application, DocumentFile } from '../models.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 import { isStaff } from '../approvals.js';
-import { publicDocument, saveDocument, uploadDir } from '../documents.js';
+import { declaredRows, publicDocument, saveDocument, uploadDir } from '../documents.js';
 
 const router = Router();
 const upload = multer({
@@ -40,6 +40,29 @@ router.get('/applications/:id/documents', requireAuth, wrap(async (req, res) => 
     documents: documents.map((doc) => publicDocument(doc, { staff: staff(req.user) })),
     docStatus: app.docStatus,
     applicantType: app.applicantType,
+  });
+}));
+
+router.get('/documents/:id', requireAuth, requireRole('loan_officer', 'manager', 'admin'), wrap(async (req, res) => {
+  const doc = await DocumentFile.findById(req.params.id);
+  if (!doc) throw httpError(404, 'Document not found.');
+  const app = await Application.findById(doc.applicationId);
+  if (!app) throw httpError(404, 'Application not found.');
+  const extracted = doc.extracted || { source: 'none', confidence: 0, fields: {} };
+  res.json({
+    document: publicDocument(doc, { staff: true }),
+    application: {
+      id: app.id,
+      reference: app.reference,
+      applicantName: app.applicantName,
+    },
+    declared: declaredRows(app, doc.type),
+    extracted: {
+      source: extracted.source || 'none',
+      confidence: extracted.confidence ?? 0,
+      fields: extracted.fields || {},
+    },
+    registryLabel: 'Simulated registry (demo)',
   });
 }));
 

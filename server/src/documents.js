@@ -185,6 +185,27 @@ export async function saveDocument(app, user, { buffer, originalName, type, regi
   return doc;
 }
 
+export function declaredRows(app, type) {
+  const money = (value) => (value == null || value === '' ? '—' : `PKR ${Math.round(Number(value)).toLocaleString('en-PK')}`);
+  const rows = [
+    ['Applicant', app.applicantName],
+    ['Reference', app.reference],
+    ['Business', app.businessType],
+  ];
+  const extra = {
+    cnic_front: [['Name on the file', app.applicantName], ['CNIC on the file', app.cnic || 'Not provided']],
+    cnic_back: [['CNIC on the file', app.cnic || 'Not provided']],
+    utility_bill: [['Utility bills on time', `${app.utilityOnTimeRate}%`]],
+    wallet_statement: [['Wallet transfers / month', String(app.mobileWalletTransactions ?? '—')], ['Wallet volume / month', money(app.mobileWalletVolume)]],
+    bank_statement: [['Monthly income', money(app.monthlyIncome)], ['Monthly expenses', money(app.monthlyExpenses)]],
+    company_registration: [['Legal name', app.company?.legalName || '—'], ['Registration number', app.company?.registrationNumber || '—']],
+    ntn_certificate: [['NTN on the file', app.company?.ntn || '—']],
+    rent_agreement: [['City on the file', app.city || '—']],
+    business_photo: [['Business', app.businessType], ['Months in business', String(app.businessAgeMonths ?? '—')]],
+  };
+  return [...rows, ...(extra[type] || [])].map(([label, value]) => ({ label, value: value == null || value === '' ? '—' : String(value) }));
+}
+
 export function publicDocument(doc, { staff }) {
   if (!staff) {
     return {

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Application, Approval, SecurityEvent } from '../models.js';
+import { Application, Approval, Blocklist, SecurityEvent } from '../models.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { httpError, wrap } from '../http.js';
 import { isStaff, approveProposal, cancelProposal, listApprovals, rejectProposal, retryProposal } from '../approvals.js';
@@ -50,8 +50,32 @@ export default router;
 export const securityRouter = Router();
 securityRouter.use(requireAuth, requireRole('admin'));
 securityRouter.get('/', wrap(async (_req, res) => {
-  const events = await SecurityEvent.find().sort({ at: -1 }).limit(200);
-  res.json({ events });
+  const events = await SecurityEvent.find().sort({ at: -1, createdAt: -1 }).limit(200).lean();
+  const rows = await Blocklist.find().select('type hmac status').lean();
+  const grouped = new Map();
+  for (const row of rows) {
+    const type = row.type || 'unknown';
+    if (!grouped.has(type)) grouped.set(type, { type, count: 0, active: 0, hmacPrefixes: [] });
+    const bucket = grouped.get(type);
+    bucket.count += 1;
+    if ((row.status || 'active') === 'active') bucket.active += 1;
+    const prefix = String(row.hmac || '').slice(0, 8);
+    if (prefix && !bucket.hmacPrefixes.includes(prefix) && bucket.hmacPrefixes.length < 8) bucket.hmacPrefixes.push(prefix);
+  }
+  res.json({
+    events: events.map((event) => ({
+      id: String(event._id),
+      actorId: event.actorId || '',
+      action: event.action || '',
+      code: event.code || '',
+      entityId: event.entityId || '',
+      at: event.at || event.createdAt || null,
+    })),
+    blocklist: {
+      total: rows.length,
+      byType: [...grouped.values()],
+    },
+  });
 }));
 
 export { isStaff };

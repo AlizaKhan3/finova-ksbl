@@ -17,6 +17,8 @@ import Fairness from './pages/Fairness';
 import PublicVerify from './pages/PublicVerify';
 import Approvals from './pages/Approvals';
 import ApprovalDetail from './pages/ApprovalDetail';
+import DocumentReview from './pages/DocumentReview';
+import Security from './pages/Security';
 
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
@@ -61,6 +63,8 @@ function Shell() {
         <Route path="/portfolio" element={<RequireRole roles={['loan_officer', 'manager', 'admin']}><Portfolio /></RequireRole>} />
         <Route path="/approvals" element={<RequireRole roles={['loan_officer', 'manager', 'admin']}><Approvals /></RequireRole>} />
         <Route path="/approvals/:id" element={<RequireRole roles={['loan_officer', 'manager', 'admin']}><ApprovalDetail /></RequireRole>} />
+        <Route path="/documents/:id" element={<RequireRole roles={['loan_officer', 'manager', 'admin']}><DocumentReview /></RequireRole>} />
+        <Route path="/admin/security" element={<RequireRole roles={['admin']}><Security /></RequireRole>} />
         <Route path="/fairness" element={<RequireRole roles={['admin']}><Fairness /></RequireRole>} />
         <Route path="/audit" element={<RequireRole roles={['loan_officer', 'manager', 'admin']}><AuditPage /></RequireRole>} />
       </Route>

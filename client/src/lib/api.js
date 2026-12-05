@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:4318';
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:4318';
+const BASE = API_BASE;
 
 export async function api(path, { method = 'GET', body } = {}) {
   const token = localStorage.getItem('finova_token');
@@ -22,4 +23,22 @@ export async function api(path, { method = 'GET', body } = {}) {
     throw error;
   }
   return data;
+}
+
+export async function apiBlob(path) {
+  const token = localStorage.getItem('finova_token');
+  let response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new Error('Cannot reach the FINOVA API. Start the server on port 4318.');
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || 'Could not download the file.');
+  }
+  const blob = await response.blob();
+  return { blob, mime: response.headers.get('content-type') || blob.type || '' };
 }

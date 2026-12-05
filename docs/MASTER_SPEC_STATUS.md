@@ -15,11 +15,11 @@ Mapped from Aliza’s master technical specification onto `main` after `fdfd333`
 | 9 Scoring | Built | Unchanged model. LLM still does not set numbers. |
 | 10 Credit logic | Partial | Existing DSCR (real installments and household costs) kept. Spec names are env aliases. Triangulation and pillars are display-only. Spec confidence weights are shown beside the existing gate. Below 60% still means further verification. |
 | 11 Workflows | Partial | Flag off matches the old one-step decision. Flag on: officer proposes, checker executes. |
-| 12 Alerts | Roadmap | Early warnings and acknowledge already exist from the previous build. The spec’s info/warning/critical table was not rebuilt. |
+| 12 Alerts | Partial | Early warnings now use Info (due within 3 days), Warning (overdue 1–14 days, partial, late, score drop of 50+), and Critical (overdue beyond 14 days, rescored DSCR under the high-risk threshold). Acknowledge is unchanged. |
 | 13 Ledger | Roadmap | Not built. A simulated wallet link (demo) stores provider, masked last four, and an HMAC, then rescores. No real wallet API and no money movement. |
 | 14 Fairness | Built | Unchanged. Document outcomes by group not built. |
-| 15 Screens | Partial | Approvals queue and detail, document upload on the file, manager sign-in. Dedicated document-review screen and security page are thin or absent. |
-| 16 API | Partial | Approval and document routes exist. `PATCH /api/auth/me` and `/extract-document` do not. |
+| 15 Screens | Partial | Approvals queue and detail, document upload on the file, manager sign-in. `/documents/:id` reviews a file. `/admin/security` lists denied attempts and blocklist HMAC prefixes. |
+| 16 API | Partial | Approval, document, wallet-link, and `GET /api/security-events` routes exist. `PATCH /api/auth/me` and `/extract-document` do not. |
 | 17 Edge cases | Partial | `npm run test:edge`, plus smoke in both flag modes. Not every repayment and chain case has a new test. |
 | 18 Build order | Done for this pass | P0 was already in the repo. M1, D1, TRI landed. D2 Gemini extraction skipped. |
 | 19 Agent rules | Built | No secrets committed. Simulated registry is labelled. Records are not deleted. |

@@ -12,6 +12,7 @@ const LINKS = [
   { to: '/approvals', label: 'Approvals', roles: ['loan_officer', 'manager', 'admin'] },
   { to: '/portfolio', label: 'Portfolio', roles: ['loan_officer', 'manager', 'admin'] },
   { to: '/fairness', label: 'Fairness', roles: ['admin'] },
+  { to: '/admin/security', label: 'Security', roles: ['admin'] },
   { to: '/audit', label: 'Audit trail', roles: ['loan_officer', 'manager', 'admin'] },
 ];
 
