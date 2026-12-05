@@ -179,8 +179,8 @@ export default function ApplicationDetail() {
             <textarea className="field min-h-24" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="What did the visit confirm?" />
             <span className="hint">Required when rejecting.</span>
           </label>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" type="button" disabled={!!busy} onClick={() => decide('approved', true)}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <button className="btn-primary w-full sm:w-auto" type="button" disabled={!!busy} onClick={() => decide('approved', true)}>
               {busy === 'approved-disburse' ? 'Saving…' : 'Approve and disburse'}
             </button>
             <button className="btn-ghost" type="button" disabled={!!busy} onClick={() => decide('approved', false)}>Approve only</button>

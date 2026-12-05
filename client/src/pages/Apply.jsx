@@ -142,7 +142,7 @@ export default function Apply() {
         </p>
       </section>
 
-      <button className="btn-primary" disabled={busy} type="submit">
+      <button className="btn-primary w-full sm:w-auto" disabled={busy} type="submit">
         {busy ? 'Scoring the application…' : 'Submit and score'}
       </button>
     </form>

@@ -36,13 +36,13 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
-      <aside className={`${open ? 'block' : 'hidden'} border-b border-white/10 bg-forest text-cream md:block md:min-h-screen`}>
+      <aside className={`${open ? 'fixed inset-0 z-30 block overflow-y-auto' : 'hidden'} border-b border-white/10 bg-forest text-cream md:static md:z-auto md:block md:min-h-screen md:overflow-visible`}>
         <div className="flex items-center justify-between px-5 py-5">
           <div>
             <div className="text-xs uppercase tracking-[0.22em] text-gold">Finova desk</div>
             <div className="font-display text-2xl leading-none">FINOVA</div>
           </div>
-          <button type="button" className="text-sm text-cream/80 md:hidden" onClick={() => setOpen(false)}>Close</button>
+          <button type="button" className="min-h-12 min-w-12 rounded-full px-4 text-sm font-semibold text-cream md:hidden" onClick={() => setOpen(false)}>Close</button>
         </div>
         <nav className="space-y-1 px-3 pb-6">
           {links.map((link) => (
@@ -51,7 +51,7 @@ export default function Layout() {
               to={link.to}
               end={link.end}
               onClick={() => setOpen(false)}
-              className={({ isActive }) => `block rounded-lg px-3 py-2 text-sm ${isActive ? 'bg-white/15 text-white' : 'text-cream/75 hover:bg-white/10 hover:text-white'}`}
+              className={({ isActive }) => `flex min-h-12 items-center rounded-lg px-3 text-sm ${isActive ? 'bg-white/15 text-white' : 'text-cream/75 hover:bg-white/10 hover:text-white'}`}
             >
               {link.label}
             </NavLink>
@@ -71,17 +71,17 @@ export default function Layout() {
           </div>
           <button type="button" className="btn-ghost" onClick={signOut}>Sign out</button>
         </header>
-        <main className={`px-4 py-6 md:px-8 md:py-8 ${borrower ? 'pb-24 md:pb-8' : ''}`}>
+        <main className={`px-4 py-6 md:px-8 md:py-8 ${borrower ? 'pb-28 md:pb-8' : ''}`}>
           <Outlet />
         </main>
         {borrower && (
-          <nav className="fixed inset-x-3 bottom-3 z-20 grid grid-cols-5 rounded-full border border-[#e6e2da] bg-white/95 p-1 shadow-[0_12px_40px_-20px_rgba(26,46,36,0.6)] backdrop-blur md:hidden">
+          <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-[#e6e2da] bg-white/95 px-1 pt-1 shadow-[0_-12px_40px_-24px_rgba(26,46,36,0.45)] backdrop-blur md:hidden" style={{ paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))' }}>
             {BORROWER_TABS.map(([to, label]) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/desk'}
-                className={({ isActive }) => `rounded-full px-1 py-2 text-center text-[11px] font-semibold ${isActive ? 'bg-ink text-white' : 'text-stone-500'}`}
+                className={({ isActive }) => `flex min-h-12 items-center justify-center rounded-2xl px-1 text-center text-xs font-semibold ${isActive ? 'bg-ink text-white' : 'text-stone-500'}`}
               >
                 {label}
               </NavLink>

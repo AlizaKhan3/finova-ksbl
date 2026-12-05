@@ -97,7 +97,28 @@ export default function LoanDetail() {
         </div>
       )}
 
-      <section className="card overflow-x-auto">
+      <div className="space-y-3 md:hidden">
+        {loan.installments.map((row) => {
+          const days = daysFromToday(row.dueDate);
+          return (
+            <article key={row._id} className="card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold">Installment {row.number}</div>
+                  <div className="text-sm text-stone-500">Due {prettyDate(row.dueDate)}</div>
+                  {row.status === 'overdue' && <div className="text-xs text-clay">{Math.abs(days)} days overdue</div>}
+                </div>
+                <Pill value={row.status} />
+              </div>
+              <div className="mt-3 flex items-baseline justify-between text-sm">
+                <span className="tabular-nums font-semibold">{pkr(row.amountDue)}</span>
+                <span className="text-stone-500">{row.amountPaid ? `Paid ${pkr(row.amountPaid)}` : 'Not paid yet'}</span>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <section className="card hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-sand text-xs uppercase tracking-wider text-stone-500">
             <tr>

@@ -22,11 +22,11 @@ export default function PathToApproval({ path, urduFirst = false }) {
         </div>
         <button type="button" className="btn-ghost px-3 py-1.5" onClick={() => setUrdu((value) => !value)}>{urdu ? 'English' : 'اردو'}</button>
       </div>
-      <p className="mt-3 text-sm font-semibold">{path.headline}</p>
-      <p className="mt-2 text-sm leading-relaxed text-stone-600" dir={urdu ? 'rtl' : 'ltr'}>
-        {urdu ? path.copy?.urdu : path.copy?.english}
-      </p>
-      <p className="mt-2 text-xs text-stone-500">{path.method} {path.copy?.source ? `· phrasing ${path.copy.source}` : ''}</p>
+      {urdu ? (
+        <p className="mt-3 text-sm leading-relaxed" dir="rtl">{path.copy?.urdu}</p>
+      ) : (
+        <p className="mt-3 text-sm text-stone-600">{moves.length ? 'Each card is the model scored again with only that change.' : path.headline}</p>
+      )}
       <ul className="mt-4 grid gap-3 md:grid-cols-2">
         {moves.map((move) => (
           <li key={move.id} className="rounded-2xl border border-[#e6e2da] p-4">
@@ -35,7 +35,7 @@ export default function PathToApproval({ path, urduFirst = false }) {
               {move.crossesBand && <Pill value={move.toBand} />}
             </div>
             <p className="mt-2 font-display text-2xl font-extrabold tracking-tight">{move.fromScore} → {move.toScore}</p>
-            <p className="text-xs text-stone-500">{move.fromBand} risk to {move.toBand} risk · {move.assumption}</p>
+            <p className="text-xs text-stone-500">{move.fromBand === move.toBand ? `${move.toBand} risk` : `${move.fromBand} risk to ${move.toBand} risk`} · {move.assumption}</p>
           </li>
         ))}
         {moves.length === 0 && <li className="text-sm text-stone-500">No small change moved this score.</li>}

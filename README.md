@@ -90,7 +90,19 @@ cp .env.example .env
 npm run dev
 ```
 
-Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The client is an installable PWA: a manifest, icons, and a service worker. On a phone, a borrower gets a bottom tab bar (Desk, Apply, What-if, Files, Loans).
+Open [http://127.0.0.1:4317](http://127.0.0.1:4317). The client is an installable PWA. On a phone, a borrower gets a bottom tab bar (Desk, Apply, What-if, Files, Loans).
+
+### Install the borrower app
+
+`vite-plugin-pwa` writes the web app manifest and a Workbox service worker that precaches the app shell (HTML, JS, CSS, icons). API calls are not cached, so a saved home-screen icon still opens the desk when the network is briefly gone, and live scores need the API again. Icons live in `client/public/icon-192.png` and `icon-512.png`. iOS uses the apple-touch-icon and `apple-mobile-web-app-capable` tags in `client/index.html`.
+
+On the same Wi-Fi, the dev server is bound to `0.0.0.0:4317`. Find this machine's address (`ipconfig` on Windows, `ip addr` or System Settings on macOS/Linux) and open `http://<that-address>:4317` on the phone. The phone must be able to reach the API too: set `VITE_API_URL` to `http://<that-address>:4318` and restart the client, and make sure the API is also bound to `0.0.0.0` (it is, by default).
+
+**Android (Chrome).** Open that URL. Menu → **Install app** or **Add to Home screen**. A full install prompt needs a secure context, so `localhost` on the phone itself works, and a deployed `https://` URL works. Over plain `http://` on the LAN you can still add the page to the home screen from the menu; the icon opens the same shell.
+
+**iPhone (Safari).** Open the URL. Share → **Add to Home Screen**. The icon is FINOVA, and it opens without Safari's toolbar. iOS does not use the Workbox worker the way Chrome does; the home-screen app still loads the shell and talks to the API when the phone is online.
+
+After `npm run build` and `npm run preview` in `client/`, the production worker is the one in `dist/`. Dev mode also registers a worker so you can confirm it from Chrome's Application tab.
 
 From the repo root, after the three installs, `npm run dev` starts all of them. `npm run seed` resets the demo book. `npm run smoke` walks the API (scoring, login, apply, approve, repay, verify, tamper, restore).
 

@@ -18,7 +18,25 @@ export default function Loans() {
         <h1 className="font-display text-3xl md:text-4xl">Loans</h1>
         <p className="mt-1 text-sm text-stone-600">A schedule is created on approval. Installments start one month after disbursement.</p>
       </div>
-      <div className="card overflow-x-auto">
+      <div className="space-y-3 md:hidden">
+        {loans.map((loan) => (
+          <Link key={loan._id} to={`/loans/${loan._id}`} className="card block p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-base font-semibold">{loan.reference}</div>
+                <div className="text-sm text-stone-500">{loan.borrower?.name || 'Borrower'}</div>
+              </div>
+              <Pill value={loan.status} />
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <div><div className="text-xs text-stone-500">Principal</div><div className="tabular-nums">{pkr(loan.principal)}</div></div>
+              <div><div className="text-xs text-stone-500">EMI</div><div className="tabular-nums">{pkr(loan.emi)}</div></div>
+            </div>
+          </Link>
+        ))}
+        {loans.length === 0 && <p className="text-sm text-stone-500">No loans on this desk yet.</p>}
+      </div>
+      <div className="card hidden overflow-x-auto md:block">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-sand text-xs uppercase tracking-wider text-stone-500">
             <tr>

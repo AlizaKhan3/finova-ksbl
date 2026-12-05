@@ -72,7 +72,7 @@ export default function Login() {
                 <button
                   key={demoEmail}
                   type="button"
-                  className="flex w-full items-center justify-between rounded-xl border border-sand bg-paper px-3 py-3 text-left hover:border-moss"
+                  className="flex min-h-14 w-full flex-col items-start gap-1 rounded-2xl border border-[#e6e2da] bg-white px-4 py-3 text-left hover:border-gold sm:flex-row sm:items-center sm:justify-between"
                   onClick={(event) => {
                     setEmail(demoEmail);
                     setPassword(demoPassword);
@@ -81,10 +81,10 @@ export default function Login() {
                   disabled={busy}
                 >
                   <span>
-                    <span className="block text-sm font-medium">Enter as {label.toLowerCase()}</span>
-                    <span className="block text-xs text-stone-500">{detail}</span>
+                    <span className="block text-base font-semibold">Enter as {label.toLowerCase()}</span>
+                    <span className="block text-sm text-stone-500">{detail}</span>
                   </span>
-                  <span className="text-xs text-stone-500">{demoEmail}</span>
+                  <span className="break-all text-xs text-stone-500">{demoEmail}</span>
                 </button>
               ))}
             </div>
